@@ -128,6 +128,10 @@ ruleTester.run("prefer-generated-image-msw-handler", preferGeneratedImageMswHand
     { code: 'http.post("*/images/:id", () => HttpResponse.json({}));' },
     // Only MSW's `http` object is inspected, not any client with a `post`.
     { code: 'client.post("*/images", body);' },
+    // Calls that only resemble `http.post("*/images")` must neither match nor crash.
+    { code: 'post("*/images", handler);' },
+    { code: 'http[post]("*/images", handler);' },
+    { code: "http.post();" },
   ],
   invalid: [
     {

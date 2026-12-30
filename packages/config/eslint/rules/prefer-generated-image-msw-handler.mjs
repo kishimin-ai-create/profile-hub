@@ -7,7 +7,7 @@ const preferGeneratedImageMswHandler = {
   meta: {
     type: "suggestion",
     docs: {
-      description: "Prefer the generated MSW handler over a hand-written image upload handler",
+      description: "Prefer the generated MSW handler over a hand-written image endpoint handler",
     },
     schema: [],
     messages: {

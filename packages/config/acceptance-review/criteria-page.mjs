@@ -152,6 +152,14 @@ field.addEventListener("input",()=>{
   for(const section of document.querySelectorAll("main>section"))section.hidden=!section.querySelector("article:not([hidden])");
   none.hidden=shown>0;
 });
+// A link may lead to something the search has hidden.
+document.addEventListener("click",({target})=>{
+  const link=target.closest('a[href^="#"]');
+  if(link&&document.getElementById(link.hash.slice(1)).hidden){
+    field.value="";
+    field.dispatchEvent(new Event("input"));
+  }
+});
 `;
 
 /** One page with the criteria of every issue. It loads nothing, so it also opens as a file. */

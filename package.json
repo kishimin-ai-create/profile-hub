@@ -10,7 +10,6 @@
     "lint": "bun run lint:repository && bun run --filter '*' lint",
     "lint:repository": "eslint --no-inline-config . && node packages/config/limits/check-acceptance-size.mjs",
     "test": "bun run --filter '*' test",
-    "test:acceptance": "bun test ./acceptance",
     "test:scenarios": "bddgen --config playwright.acceptance.config.mts && playwright test --config playwright.acceptance.config.mts",
     "build": "bun run --filter '*' build",
     "format": "prettier --write .",

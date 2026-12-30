@@ -202,7 +202,6 @@ Run these from a workspace directory unless stated otherwise.
 | `bun run build`           | Build the application                                       |
 | `bun run test`            | Run the tests                                               |
 | `bun run test:coverage`   | Run the tests and collect coverage                          |
-| `bun run test:acceptance` | Run the acceptance tests (repository root)                  |
 | `bun run test:scenarios`  | Run the Gherkin scenarios in every supported browser (root) |
 | `bun run e2e`             | Run the Playwright end-to-end tests (frontends)             |
 | `bun run lint`            | Run `oxlint`, then `eslint`                                 |

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { acceptanceProblems } from "./acceptance-size.mjs";
+import { agreementProblems } from "./agreed-tests.mjs";
 import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
@@ -130,5 +131,41 @@ describe("size of the acceptance tests", () => {
   it("rejects a new acceptance test that is not written in Gherkin", () => {
     const [problem] = acceptanceProblems([{ path: "acceptance/b.spec.ts", lines: 1 }]);
     assert.match(problem, /b\.spec\.ts.*Gherkin/);
+  });
+});
+
+describe("acceptance tests agreed with the owner", () => {
+  const agreed = [{ key: "A / b", steps: ["When c", "Then d"] }];
+  const feature = (...lines) => ["Feature: A", "  Scenario: b", ...lines].join("\n");
+  const problemsIn = (text) => agreementProblems([{ name: "Issue #1", text }], agreed);
+
+  it("accepts an agreed test, and text without any", () => {
+    assert.deepEqual(problemsIn(feature("When c", "Then d")), []);
+    assert.deepEqual(problemsIn("## Engineering checks\n- [ ] a"), []);
+  });
+
+  it("rejects a test nobody agreed on", () => {
+    const [problem] = problemsIn("Feature: A\n  Scenario: other\n  When c\n  Then d");
+    assert.match(problem, /Issue #1 .*"A \/ other".*owner/);
+  });
+
+  it("rejects a step added to, taken from or changed in an agreed test", () => {
+    const changed = [["When c", "Then d", "And e"], ["When c"], ["When c", "Then x"]];
+    assert.deepEqual(
+      changed.map((steps) => problemsIn(feature(...steps)).length),
+      [1, 1, 1],
+    );
+  });
+
+  it("holds exactly the tests the owner agreed on", async () => {
+    const { agreedTests } = await import("./agreed-tests.mjs");
+    assert.deepEqual(
+      agreedTests.map(({ key }) => key.split(" / ")[1]),
+      [
+        "A visitor looks around the public site without signing in",
+        "A changed profile appears on the public site",
+        "The public site is readable without JavaScript",
+      ],
+    );
   });
 });

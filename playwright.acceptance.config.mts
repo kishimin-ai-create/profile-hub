@@ -8,7 +8,7 @@ const root = import.meta.dirname;
 const testDir = defineBddConfig({
   features: "acceptance/features/**/*.feature",
   steps: "acceptance/steps/**/*.ts",
-  // Outside acceptance/, where `bun test ./acceptance` would collect the output.
+  // Outside acceptance/, which holds only what a person wrote.
   outputDir: join(root, ".features-gen"),
 });
 

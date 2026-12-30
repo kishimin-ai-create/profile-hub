@@ -60,7 +60,12 @@ Edge、Firefox、Safari（WebKit）、Android（Chrome）、iPhone（Safari）�
 - 管理サイトの中で確かめるのは、ログインできたことだけにする。変更した結果は、公開サイトの側で確かめる。
 - AT は、必要な画面がすべてそろう最後の Issue に置く。ほかの Issue には AT を作らず、`## Engineering checks`
   を通常のテストで確かめる。
-- AT を増やすのは、オーナーが決めたときだけにする。
+- **この 3 本以外の AT は認めない。** 本数も手順も `packages/config/limits/agreed-tests.mjs`
+  の文面のとおりにし、足りないと思っても、足さない・削らない・言い換えない。CI が 1 字ずつ照合して止める。
+- **オーナーが決めていない条件を足さない。** `## Engineering checks`
+  も同じである。必要だと思ったら、Issue のコメントで尋ね、返事があるまで条件に入れない。
+- `agreed-tests.mjs`
+  と、その照合を変えてよいのは、オーナーがその変更をはっきり指示したときだけである。
 
 - AT は `acceptance/features/*.feature`
   に英語の Gherkin で置き、**利用者から見える振る舞いだけ**を確かめる。手順のコードは

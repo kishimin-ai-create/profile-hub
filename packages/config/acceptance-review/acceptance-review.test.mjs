@@ -40,16 +40,16 @@ describe("splitting a message", () => {
 });
 
 describe("messages for people", () => {
-  it("sends the criteria of an issue without its other sections", () => {
-    const [message] = criteriaMessages(issue);
+  it("sends the names of the scenarios without the other sections", () => {
+    const [message] = criteriaMessages(issue, "https://o.github.io/r/");
     assert.match(message, /#7 Home/);
-    assert.match(message, /シナリオ: 開く/);
+    assert.match(message, /^- 開く$/m);
     assert.doesNotMatch(message, /Problem|Notes/);
   });
 
   it("sends nothing for an issue without criteria", () => {
-    assert.deepEqual(criteriaMessages({ ...issue, body: "## Problem\nx" }), []);
-    assert.deepEqual(criteriaMessages({ ...issue, body: null }), []);
+    assert.deepEqual(criteriaMessages({ ...issue, body: "## Problem\nx" }, ""), []);
+    assert.deepEqual(criteriaMessages({ ...issue, body: null }, ""), []);
   });
 
   it("sends every feature of a pull request", () => {

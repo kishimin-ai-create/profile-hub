@@ -92,6 +92,16 @@ describe("the page of criteria", () => {
     assert.match(page, /&lt;b&gt;趣味/);
   });
 
+  it("marks what follows a result as a result, but not what follows a condition", () => {
+    const steps = "シナリオ: a\n前提 b\nかつ c\nならば d\nかつ e\nもし f\nかつ g";
+    const marked = criteriaPage([{ ...issue, body: `## Acceptance criteria\n${steps}` }]);
+    const results = [...marked.matchAll(/class="then"><dt>[^<]+<\/dt><dd>(\w)/g)];
+    assert.deepEqual(
+      results.map(([, text]) => text),
+      ["d", "e"],
+    );
+  });
+
   it("leaves out an issue that has nothing to accept", () => {
     assert.doesNotMatch(criteriaPage([{ ...issue, number: 8, body: "text" }]), /issue-8/);
   });

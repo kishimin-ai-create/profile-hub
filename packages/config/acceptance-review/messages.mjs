@@ -1,4 +1,4 @@
-import { criteriaSection } from "../limits/issue-criteria.mjs";
+import { japaneseTitle, parseCriteria } from "./criteria-page.mjs";
 
 // Discord refuses longer messages.
 const maximumLength = 2000;
@@ -34,9 +34,14 @@ export const splitMessage = (text, limit = maximumLength) => {
 const heading = (kind, { number, title, html_url: url }) =>
   `**profile-hub ${kind} #${number} ${title}**\n<${url}>`;
 
-export const criteriaMessages = (issue) => {
-  const criteria = criteriaSection(issue.body);
-  return criteria === "" ? [] : splitMessage(`${heading("受け入れ条件", issue)}\n${criteria}`);
+/** The names of the scenarios. The page has their steps, which are hard to read in a chat. */
+export const criteriaMessages = (issue, page) => {
+  const { scenarios } = parseCriteria(issue.body);
+  const title = `**受け入れ条件 #${issue.number} ${japaneseTitle(issue)}**`;
+  const names = scenarios.map(({ name }) => `- ${name}`);
+  return scenarios.length === 0
+    ? []
+    : splitMessage([title, ...names, `くわしく見る: <${page}#issue-${issue.number}>`].join("\n"));
 };
 
 export const featureMessages = (pullRequest, features) =>

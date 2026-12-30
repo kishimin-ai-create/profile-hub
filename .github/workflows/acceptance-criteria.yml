@@ -1,22 +1,64 @@
-name: Acceptance criteria to Discord
+name: Acceptance criteria for people
 
 on:
   issues:
-    types: [opened, edited, reopened]
-  # Sends the criteria of every open issue.
+    types: [opened, edited, closed, reopened]
+  push:
+    branches: [main]
+    paths: ["packages/config/acceptance-review/**", "packages/config/limits/**"]
+  # Rebuilds the page, and sends the criteria of every open issue.
   workflow_dispatch:
 
 permissions:
   contents: read
   issues: read
 
+env:
+  PAGE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
 jobs:
+  page:
+    name: Publish the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      issues: read
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    # The last edit wins, and a deployment that has started is not broken off.
+    concurrency:
+      group: acceptance-criteria-page
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build the page
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=all&direction=asc&per_page=100" | jq add > "$RUNNER_TEMP/issues.json"
+          node packages/config/acceptance-review/build-criteria-page.mjs "$RUNNER_TEMP/page/index.html" < "$RUNNER_TEMP/issues.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/page
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
   notify:
     name: Send the criteria
     # The repository is public, so only issues of its members reach the channel.
     if: >-
-      github.event_name == 'workflow_dispatch' || contains(fromJSON('["OWNER", "MEMBER",
-      "COLLABORATOR"]'), github.event.issue.author_association)
+      github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' &&
+      github.event.action != 'closed' && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+      github.event.issue.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -26,10 +68,8 @@ jobs:
 
       - name: List the open issues
         if: github.event_name == 'workflow_dispatch'
-        run:
-          gh api --paginate --slurp
-          "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" | jq add >
-          "$RUNNER_TEMP/issues.json"
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" | jq add > "$RUNNER_TEMP/issues.json"
         env:
           GH_TOKEN: ${{ github.token }}
 

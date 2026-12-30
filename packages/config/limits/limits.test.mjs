@@ -213,6 +213,8 @@ describe("acceptance tests agreed with the owner", () => {
       'Feature: A\nScenario: b\nWhen c\n"""\ne\n"""\nThen d',
       "Feature: A\nScenario: b\nWhen c\n| e |\nThen d",
       "Feature: A\nScenario Outline: b\nWhen c\nThen d\nExamples:\n| e |\n| 1 |",
+      // Without examples it would never run.
+      "Feature: A\nScenario Outline: b\nWhen c\nThen d",
     ];
     texts.forEach((text) => {
       assert.match(problemsIn(text).join(), /^Issue #1 has more than scenarios with steps/);

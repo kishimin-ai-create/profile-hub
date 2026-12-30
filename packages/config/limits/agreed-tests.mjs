@@ -69,8 +69,8 @@ const problemOf = ({ name, scenario, isRepeated }, agreed) => {
 // An agreed test is a scenario with steps and nothing else. A tag could skip it, for example.
 const areEmpty = (...parts) => parts.every(({ length }) => length === 0);
 const isPlainStep = ({ docString, dataTable }) => !docString && !dataTable;
-const isPlainScenario = ({ tags, description, examples, steps }) =>
-  areEmpty(tags, description, examples) && steps.every(isPlainStep);
+const isPlainScenario = ({ keyword, tags, description, examples, steps }) =>
+  keyword === "Scenario" && areEmpty(tags, description, examples) && steps.every(isPlainStep);
 const isPlain = ({ feature }) =>
   feature === undefined ||
   (areEmpty(feature.tags, feature.description) &&

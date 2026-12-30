@@ -93,6 +93,28 @@ Edge、Firefox、Safari（WebKit）、Android（Chrome）、iPhone（Safari）�
 
 迷ったら Opus にする。
 
+## テストの大きさ
+
+Google のテストサイズ（Small・Medium・Large）で分ける。**細かな条件は Small で広く確かめ、Large は、つないで初めて分かることに絞る。**
+同じ振る舞いを、大きさの違うテストで何度も確かめない。件数と実行時間は `bun run test:sizes`
+で分かり、PR の CI Report にも出る。
+
+## PR を作る前
+
+コードかテストを変えたら、毎回この順に行う。どちらも**今のコミットの内容**に結び付くので、あとで何か変えたらやり直す。
+
+1. **`test-audit`** の Skill でテストを監査する（手元に無ければ
+   `kishimin-ai-create/ai-skills-for-codex` の `skills/test-audit/SKILL.md`
+   を読む）。足りないテストに加えて、重複したテスト、利用者から見える振る舞いが壊れても通るテストを探し、必要な確認を残して統合・修正する。AT は足さず、変えない。AT に問題があれば、オーナーに尋ねる。
+2. 直したものをコミットし、`bun run audit:record "<見つけたことと直したこと>"`
+   で記録する。監査していないのに記録しない。
+3. **`bun run test:mutation`**
+   で、変えた行をわざと壊してテストが落ちるかを確かめる。落ちなかったものは、振る舞いに違いが出るなら Small から順にテストを足す。違いが出ないと説明できるときだけ、その行の上に
+   `// Stryker disable next-line <種類>: <理由>` を書く。テストを足したら 1 からやり直す。
+
+そろうまで、Claude Code のフックが PR の作成を止める。GitHub の画面から作った PR も、CI の
+`Test audit` と `Mutation test` が通るまでマージできない。
+
 ## マージの前
 
 - **実装していない検証役が確かめる。**

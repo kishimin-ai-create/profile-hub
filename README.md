@@ -195,23 +195,26 @@ bun run test
 
 Run these from a workspace directory unless stated otherwise.
 
-| Command                   | Description                                                 |
-| ------------------------- | ----------------------------------------------------------- |
-| `bun install`             | Install every workspace's dependencies (repository root)    |
-| `bun run dev`             | Start the development server                                |
-| `bun run build`           | Build the application                                       |
-| `bun run test`            | Run the tests                                               |
-| `bun run test:coverage`   | Run the tests and collect coverage                          |
-| `bun run test:scenarios`  | Run the Gherkin scenarios in every supported browser (root) |
-| `bun run e2e`             | Run the Playwright end-to-end tests (frontends)             |
-| `bun run lint`            | Run `oxlint`, then `eslint`                                 |
-| `bun run lint:repository` | Check the limits in `CLAUDE.md` (repository root)           |
-| `bun run lint:markup`     | Run markuplint over the JSX (frontends)                     |
-| `bun run typecheck`       | Type check without emitting                                 |
-| `bun run format:check`    | Check formatting with Prettier (repository root)            |
-| `bun run storybook`       | Start Storybook (frontends)                                 |
-| `bun run vrt`             | Compare visual regression snapshots (frontends)             |
-| `bun run api:generate`    | Generate the API client with orval (frontends)              |
+| Command                            | Description                                                       |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `bun install`                      | Install every workspace's dependencies (repository root)          |
+| `bun run dev`                      | Start the development server                                      |
+| `bun run build`                    | Build the application                                             |
+| `bun run test`                     | Run the tests                                                     |
+| `bun run test:coverage`            | Run the tests and collect coverage                                |
+| `bun run test:scenarios`           | Run the Gherkin scenarios in every supported browser (root)       |
+| `bun run e2e`                      | Run the Playwright end-to-end tests (frontends)                   |
+| `bun run lint`                     | Run `oxlint`, then `eslint`                                       |
+| `bun run lint:repository`          | Check the limits in `CLAUDE.md` (repository root)                 |
+| `bun run lint:markup`              | Run markuplint over the JSX (frontends)                           |
+| `bun run typecheck`                | Type check without emitting                                       |
+| `bun run format:check`             | Check formatting with Prettier (repository root)                  |
+| `bun run storybook`                | Start Storybook (frontends)                                       |
+| `bun run vrt`                      | Compare visual regression snapshots (frontends)                   |
+| `bun run api:generate`             | Generate the API client with orval (frontends)                    |
+| `bun run test:sizes`               | Count and time the small, medium and large tests                  |
+| `bun run test:mutation`            | Break the changed lines on purpose and see whether a test notices |
+| `bun run audit:record "<finding>"` | Record that the tests of this content were audited                |
 
 Tests are split by size. `test:small`, `test:medium`, and `test:large` exist in every workspace and
 select files by the `*.small.test.*`, `*.medium.test.*`, and `*.large.test.*` naming that CI relies

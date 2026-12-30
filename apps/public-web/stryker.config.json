@@ -1,0 +1,19 @@
+{
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "mutator": {
+    "excludedMutations": ["Regex", "StringLiteral"]
+  },
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": null
+  },
+  "concurrency": 4,
+  "timeoutMS": 20000
+}

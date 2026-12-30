@@ -29,3 +29,8 @@ test-results/
 # VRT
 .reg/
 .reg-snapshots/
+
+# mutation tests
+.stryker-tmp/
+reports/
+/.quality/

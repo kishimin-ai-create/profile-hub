@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { acceptanceProblems } from "./acceptance-size.mjs";
 import { agreementProblems } from "./agreed-tests.mjs";
-import { criteriaGherkin } from "./gherkin.mjs";
+import { criteriaGherkin, scenariosIn } from "./gherkin.mjs";
 import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
@@ -23,15 +23,16 @@ const issue = (count, number = 1) => ({
   ].join("\r\n"),
 });
 
+const criteria = (text) => `## Acceptance criteria\n\n\`\`\`gherkin\n${text}\n\`\`\`\n`;
+
 describe("acceptance criteria of an issue", () => {
   it("counts the scenarios of its section only", () => {
     assert.equal(countCriteria(issue(3).body), 3);
   });
 
   it("counts English scenarios and outlines, but not their examples", () => {
-    const body =
-      "## Acceptance criteria\n Scenario: a\n Scenario Outline: b\n Examples:\n  | x |\n シナリオアウトライン: c";
-    assert.equal(countCriteria(body), 3);
+    const outline = "Scenario Outline: b\nWhen <x>\nExamples:\n| x |\n| 1 |\n| 2 |";
+    assert.equal(countCriteria(criteria(`Feature: A\nScenario: a\nWhen c\n${outline}`)), 2);
   });
 
   it("finds none without the section or the body", () => {
@@ -53,20 +54,44 @@ describe("acceptance criteria of an issue", () => {
     assert.match(problem, /#5 .*Gherkin/);
   });
 
+  it("names the issue whose Gherkin cannot be read, and the line", () => {
+    const [problem] = criteriaProblems([
+      { number: 5, body: criteria("Feature: A\nScenario: b\nWhen c\nWhat") },
+    ]);
+    assert.match(problem, /#5 [\s\S]*\(4:1\)/);
+  });
+
   it("accepts an issue without behaviour to accept", () => {
     assert.deepEqual(criteriaProblems([{ number: 6, body: "## Engineering checks\n- [ ] a" }]), []);
+  });
+});
+
+describe("scenarios of a feature", () => {
+  it("include those of a rule, with the steps of both backgrounds", () => {
+    const text =
+      "Feature: A\nBackground:\nGiven a\nRule: b\nBackground:\nGiven c\nScenario: d\nWhen e";
+    assert.deepEqual(
+      scenariosIn(text).map(({ name, steps }) => [name, steps.map((step) => step.text)]),
+      [["d", ["a", "c", "e"]]],
+    );
+  });
+
+  it("have no examples when the table is missing", () => {
+    const [{ examples }] = scenariosIn("Feature: A\nScenario Outline: b\nWhen c\nExamples:");
+    assert.deepEqual(examples, []);
   });
 });
 
 describe("translation of the criteria", () => {
   const english = {
     number: 7,
-    body: "## Acceptance criteria\nFeature: Home\nScenario: Open\nWhen a\nScenario: Close\nWhen b",
+    body: criteria("Feature: Home\nScenario: Open\nWhen a\nScenario: Close\nWhen b"),
   };
   const japanese = (...names) =>
     [
       "## Acceptance criteria",
       "```gherkin",
+      "# language: ja",
       "# en: Home",
       "機能: 最初",
       ...names.flatMap((name) => [`# en: ${name}`, "シナリオ: 場面", "もし x"]),
@@ -167,11 +192,35 @@ describe("acceptance tests agreed with the owner", () => {
       "    | e |",
       '    """',
       "    ```",
+      "  Background:",
+      "  Examples:",
     ];
     assert.deepEqual(
       extras.map((extra) => problemsIn(feature("When c", "Then d", extra)).length > 0),
       extras.map(() => true),
     );
+  });
+
+  it("rejects what stands before or between the agreed lines", () => {
+    const steps = "Scenario: b\nWhen c\nThen d";
+    const texts = [
+      `@skip\nFeature: A\n${steps}`,
+      `Feature: A\nMore words\n${steps}`,
+      `Feature: A\nBackground:\nGiven e\n${steps}`,
+      `Feature: A\nRule: e\n${steps}`,
+      `Feature: A\n@skip\n${steps}`,
+      "Feature: A\nScenario: b\nMore words\nWhen c\nThen d",
+      'Feature: A\nScenario: b\nWhen c\n"""\ne\n"""\nThen d',
+      "Feature: A\nScenario: b\nWhen c\n| e |\nThen d",
+      "Feature: A\nScenario Outline: b\nWhen c\nThen d\nExamples:\n| e |\n| 1 |",
+    ];
+    texts.forEach((text) => {
+      assert.match(problemsIn(text).join(), /^Issue #1 has more than scenarios with steps/);
+    });
+  });
+
+  it("says where a text stops being Gherkin", () => {
+    assert.match(problemsIn(feature("When c", "What")).join(), /Issue #1 [\s\S]*\(4:1\)/);
   });
 
   it("accepts comments and blank lines", () => {

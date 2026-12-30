@@ -1,20 +1,21 @@
-import { stripVTControlCharacters } from "node:util";
+import { XMLParser } from "fast-xml-parser";
 
 export const sizes = ["Small", "Medium", "Large"];
 
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
-const numberIn = (text, pattern) => Number(pattern.exec(text)?.[1] ?? 0);
+/** How many test cases stand in a part of a parsed report. */
+const casesIn = (part) =>
+  typeof part === "object"
+    ? sum(
+        Object.entries(part).map(([name, value]) => {
+          const all = [value].flat();
+          return name === "testcase" ? all.length : sum(all.map(casesIn));
+        }),
+      )
+    : 0;
 
-/** How many tests ran, from what Node, Bun or Vitest prints. */
-export const countIn = (output) => {
-  // Vitest colours its summary.
-  const text = stripVTControlCharacters(output);
-  return (
-    numberIn(text, /^[ℹ#] tests (\d+)$/m) ||
-    numberIn(text, /^\s*Tests .*\((\d+)\)\s*$/m) ||
-    numberIn(text, /^\s*(\d+) pass$/m) + numberIn(text, /^\s*(\d+) fail$/m)
-  );
-};
+/** How many tests ran, from the JUnit report that Node, Bun and Vitest can all write. */
+export const countIn = (report) => casesIn(new XMLParser().parse(report));
 
 const timeOf = (rows) =>
   rows.some(({ seconds }) => seconds === undefined)

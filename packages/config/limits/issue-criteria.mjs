@@ -2,10 +2,7 @@ import { criteriaSection, parseCriteria } from "./gherkin.mjs";
 
 const maximumCriteria = 7;
 
-const isScenario = (line) =>
-  /^\s*(Scenario( Outline| Template)?|シナリオ(アウトライン|テンプレート|テンプレ)?):/.test(line);
-
-export const countCriteria = (body) => criteriaSection(body).split("\n").filter(isScenario).length;
+export const countCriteria = (body) => parseCriteria(body).scenarios.length;
 
 const problemsOf = ({ number, body }) => {
   const count = countCriteria(body);
@@ -21,7 +18,14 @@ const problemsOf = ({ number, body }) => {
     : [];
 };
 
-export const criteriaProblems = (issues) => issues.flatMap(problemsOf);
+export const criteriaProblems = (issues) =>
+  issues.flatMap((issue) => {
+    try {
+      return problemsOf(issue);
+    } catch (error) {
+      return [`Issue #${issue.number} has criteria that are no valid Gherkin. ${error.message}`];
+    }
+  });
 
 const keysOf = (body) => parseCriteria(body).scenarios.map(({ key }) => key);
 

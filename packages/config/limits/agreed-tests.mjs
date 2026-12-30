@@ -1,4 +1,4 @@
-import { scenariosIn } from "./gherkin.mjs";
+import { parseGherkin, scenariosIn } from "./gherkin.mjs";
 
 /**
  * The only acceptance tests of profile-hub, word for word as the owner agreed on 2026-12-30.
@@ -51,8 +51,7 @@ export const agreedTests = [
 ];
 
 const linesOf = ({ steps }) => steps.map(({ keyword, text }) => `${keyword} ${text}`);
-const isSame = (scenario, { steps }) =>
-  scenario.examples.length === 0 && linesOf(scenario).join("\n") === steps.join("\n");
+const isSame = (scenario, { steps }) => linesOf(scenario).join("\n") === steps.join("\n");
 
 const problemOf = ({ name, scenario, isRepeated }, agreed) => {
   const test = agreed.find(({ key }) => key === scenario.key);
@@ -67,13 +66,15 @@ const problemOf = ({ name, scenario, isRepeated }, agreed) => {
     : `${name} changes the steps of "${scenario.key}", which only the owner may do.`;
 };
 
-// Gherkin has more ways to add or skip a step (`*`, `Example:`, `@skip`), so only this is allowed.
-const allowedLine = /^\s*($|#|(Feature|Scenario): |(Given|When|Then|And) )/;
-const unknownLines = ({ name, text }) =>
-  text
-    .split(/\r?\n/)
-    .filter((line) => !allowedLine.test(line))
-    .map((line) => `${name} has a line that is no part of an agreed test: "${line.trim()}"`);
+// An agreed test is a scenario with steps and nothing else. A tag could skip it, for example.
+const areEmpty = (...parts) => parts.every(({ length }) => length === 0);
+const isPlainStep = ({ docString, dataTable }) => !docString && !dataTable;
+const isPlainScenario = ({ tags, description, examples, steps }) =>
+  areEmpty(tags, description, examples) && steps.every(isPlainStep);
+const isPlain = ({ feature }) =>
+  feature === undefined ||
+  (areEmpty(feature.tags, feature.description) &&
+    feature.children.every(({ scenario }) => scenario !== undefined && isPlainScenario(scenario)));
 
 const scenarioProblems = (sources, agreed) =>
   sources
@@ -85,8 +86,18 @@ const scenarioProblems = (sources, agreed) =>
     .map((each) => problemOf(each, agreed))
     .filter((problem) => problem !== undefined);
 
+const formProblems = ({ name, text }) => {
+  try {
+    return isPlain(parseGherkin(text))
+      ? []
+      : [`${name} has more than scenarios with steps. Only what the owner agreed on may be there.`];
+  } catch (error) {
+    return [`${name} is no valid Gherkin. ${error.message}`];
+  }
+};
+
 /** `sources` are the criteria of issues and feature files, each with a name and its text. */
-export const agreementProblems = (sources, agreed = agreedTests) => [
-  ...sources.flatMap(unknownLines),
-  ...scenarioProblems(sources, agreed),
-];
+export const agreementProblems = (sources, agreed = agreedTests) => {
+  const problems = sources.flatMap(formProblems);
+  return problems.length > 0 ? problems : scenarioProblems(sources, agreed);
+};

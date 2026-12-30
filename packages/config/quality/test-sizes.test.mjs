@@ -3,20 +3,27 @@ import { describe, it } from "node:test";
 
 import { countIn, sizesTable } from "./test-sizes.mjs";
 
-describe("number of tests in the output of a runner", () => {
-  it("reads Node, Bun and Vitest", () => {
-    assert.equal(countIn("ℹ tests 122\nℹ suites 20\nℹ pass 121\nℹ fail 1"), 122);
-    assert.equal(countIn("# tests 7\n# suites 2\n# pass 7"), 7);
-    assert.equal(countIn(" 13 pass\n 12 fail\n 21 expect() calls"), 25);
+describe("number of tests in a JUnit report", () => {
+  const report = (inside) =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites tests="99">${inside}</testsuites>`;
+
+  it("counts the cases at every depth", () => {
+    const one = '<testcase name="a &gt; b" time="0"/>';
+    const failed = '<testcase name="c"><failure type="x">&lt;testcase&gt;</failure></testcase>';
+    const inner = `<testsuite name="inner">${one}${one}</testsuite>`;
     assert.equal(
-      countIn("\u001b[2m Test Files \u001b[22m 1 passed (1)\n      Tests  3 passed (3)"),
-      3,
+      countIn(
+        report(
+          `${one}<testsuite name="outer">${inner}${failed}</testsuite><testsuite><system-out>log</system-out></testsuite><testsuite/>`,
+        ),
+      ),
+      4,
     );
-    assert.equal(countIn("      Tests  1 failed | 3 passed (4)"), 4);
   });
 
-  it("is zero when there are no tests", () => {
-    assert.equal(countIn("No test files found, exiting with code 0"), 0);
+  it("is zero without tests, or without a report", () => {
+    assert.equal(countIn(report("\n")), 0);
+    assert.equal(countIn(""), 0);
   });
 });
 

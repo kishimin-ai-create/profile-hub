@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { acceptanceProblems } from "./acceptance-size.mjs";
-import { countCriteria, criteriaProblems } from "./issue-criteria.mjs";
+import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
 const issue = (count, number = 1) => ({
@@ -53,6 +53,56 @@ describe("acceptance criteria of an issue", () => {
 
   it("accepts an issue without behaviour to accept", () => {
     assert.deepEqual(criteriaProblems([{ number: 6, body: "## Engineering checks\n- [ ] a" }]), []);
+  });
+});
+
+describe("translation of the criteria", () => {
+  const english = {
+    number: 7,
+    body: "## Acceptance criteria\nFeature: Home\nScenario: Open\nWhen a\nScenario: Close\nWhen b",
+  };
+  const japanese = (...names) =>
+    [
+      "## Acceptance criteria",
+      "```gherkin",
+      "# en: Home",
+      "機能: 最初",
+      ...names.flatMap((name) => [`# en: ${name}`, "シナリオ: 場面", "もし x"]),
+      "```",
+    ].join("\n");
+
+  it("accepts a translation of every scenario", () => {
+    assert.deepEqual(translationProblems([english], new Map([[7, japanese("Open", "Close")]])), []);
+  });
+
+  it("names the scenario that has no translation", () => {
+    const [problem] = translationProblems([english], new Map([[7, japanese("Open")]]));
+    assert.match(problem, /#7.*Home \/ Close/);
+  });
+
+  it("names a translation whose scenario is gone", () => {
+    const [problem] = translationProblems(
+      [english],
+      new Map([[7, japanese("Open", "Close", "Old")]]),
+    );
+    assert.match(problem, /#7.*Home \/ Old/);
+  });
+
+  it("names a scenario that is translated twice", () => {
+    const twice = new Map([[7, japanese("Open", "Close", "Open")]]);
+    assert.match(translationProblems([english], twice).join(), /#7.*Home \/ Open.*2/);
+  });
+
+  it("names a translation that outlived the last scenario of its issue", () => {
+    const [problem] = translationProblems(
+      [{ number: 7, body: "text" }],
+      new Map([[7, japanese("Open")]]),
+    );
+    assert.match(problem, /#7.*Home \/ Open/);
+  });
+
+  it("asks nothing of an issue without scenarios", () => {
+    assert.deepEqual(translationProblems([{ number: 8, body: "text" }], new Map()), []);
   });
 });
 

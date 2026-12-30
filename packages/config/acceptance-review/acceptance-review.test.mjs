@@ -2,14 +2,24 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { criteriaMessages, featureMessages, splitMessage, videoMessages } from "./messages.mjs";
-import { chapters, scenesOf, wrap } from "./scenes.mjs";
+import { chapters, inJapanese, scenesOf, wrap } from "./scenes.mjs";
+import { translatedScenarios } from "./translations.mjs";
 
-const issue = {
-  number: 7,
-  title: "Home",
-  html_url: "https://github.com/o/r/issues/7",
-  body: "## Problem\nx\n## Acceptance criteria\n```gherkin\nシナリオ: 開く\n```\n## Notes\ny",
-};
+const translation = [
+  "# 最初のページを作る",
+  "## Acceptance criteria",
+  "```gherkin",
+  "# en: Home",
+  "機能: 最初のページ",
+  "# en: Open",
+  "シナリオ: 開く",
+  "もし 開く",
+  "ならば 見える",
+  "```",
+  "## Notes",
+  "y",
+].join("\n");
+const translated = translatedScenarios(new Map([[7, translation]]));
 const pullRequest = { number: 9, title: "Add home", html_url: "https://github.com/o/r/pull/9" };
 
 describe("splitting a message", () => {
@@ -40,24 +50,29 @@ describe("splitting a message", () => {
 });
 
 describe("messages for people", () => {
-  it("sends the names of the scenarios without the other sections", () => {
-    const [message] = criteriaMessages(issue, "https://o.github.io/r/");
-    assert.match(message, /#7 Home/);
+  it("sends the title and the names of the scenarios, with a link to their place", () => {
+    const [message] = criteriaMessages(7, translation, "https://o.github.io/r/");
+    assert.match(message, /#7 最初のページを作る/);
     assert.match(message, /^- 開く$/m);
-    assert.doesNotMatch(message, /Problem|Notes/);
+    assert.match(message, /https:\/\/o\.github\.io\/r\/#issue-7/);
+    assert.doesNotMatch(message, /Home|Open|Notes/);
   });
 
-  it("sends nothing for an issue without criteria", () => {
-    assert.deepEqual(criteriaMessages({ ...issue, body: "## Problem\nx" }, ""), []);
-    assert.deepEqual(criteriaMessages({ ...issue, body: null }, ""), []);
+  it("sends nothing for an issue without scenarios", () => {
+    assert.deepEqual(criteriaMessages(7, "# 題\n## Engineering checks\n- [ ] a", ""), []);
   });
 
-  it("sends every feature of a pull request", () => {
-    const text = featureMessages(pullRequest, [
-      { path: "acceptance/features/a.feature", text: "機能: A\n" },
-      { path: "acceptance/features/b.feature", text: "機能: B\n" },
-    ]).join("\n");
-    assert.match(text, /#9 Add home[\s\S]*a\.feature[\s\S]*機能: A[\s\S]*b\.feature[\s\S]*機能: B/);
+  it("sends the scenarios of a pull request in Japanese", () => {
+    const feature = "Feature: Home\n  Scenario: Open\n    When opened\n";
+    const text = featureMessages(pullRequest, [feature], translated).join("\n");
+    assert.match(text, /#9 Add home[\s\S]*\*\*開く\*\*[\s\S]*もし 開く[\s\S]*ならば 見える/);
+    assert.doesNotMatch(text, /opened/);
+  });
+
+  it("sends a scenario without a translation in English, and says so", () => {
+    const feature = "Feature: Home\n  Scenario: Close\n    When closed\n";
+    const text = featureMessages(pullRequest, [feature], translated).join("\n");
+    assert.match(text, /Close.*日本語訳がありません[\s\S]*When closed/);
   });
 
   it("says whether the scenarios passed, and where the video is", () => {
@@ -74,8 +89,7 @@ const run = (projectName, status, path) => ({
     {
       status,
       duration: 1000,
-      // playwright-bdd joins a Japanese keyword and its step without a space.
-      steps: [{ title: "前提a" }, { title: "ならば b" }],
+      steps: [{ title: "前提 a" }, { title: "ならば b" }],
       attachments: [{ name: "trace" }, { name: "video", path }],
     },
   ],
@@ -100,6 +114,49 @@ const report = {
     },
   ],
 };
+
+describe("scenes in Japanese", () => {
+  const scene = (title) => ({ title, steps: ["When opened"], passed: true, clips: [] });
+
+  it("shows the Japanese name and steps of a scenario", () => {
+    const shown = inJapanese(scene("Home / Open"), translated);
+    assert.equal(shown.title, "最初のページ / 開く");
+    assert.deepEqual(shown.steps, ["もし 開く", "ならば 見える"]);
+  });
+
+  it("keeps which example of an outline it is", () => {
+    assert.equal(
+      inJapanese(scene("Home / Open / Example #2"), translated).title,
+      "最初のページ / 開く（2）",
+    );
+  });
+
+  it("shows the values of the example that ran", () => {
+    const outline = [
+      "## Acceptance criteria",
+      "```gherkin",
+      "# en: Home",
+      "機能: 最初のページ",
+      "# en: Open",
+      "シナリオアウトライン: 開く",
+      "もし <ページ> を <方法> 開く",
+      "例:",
+      "| ページ | 方法 |",
+      "| 趣味 | 直接 |",
+      "| 連絡先 | 戻って |",
+      "```",
+    ].join("\n");
+    const shown = inJapanese(
+      scene("Home / Open / Example #2"),
+      translatedScenarios(new Map([[7, outline]])),
+    );
+    assert.deepEqual(shown.steps, ["もし 連絡先 を 戻って 開く"]);
+  });
+
+  it("keeps a scenario without a translation", () => {
+    assert.deepEqual(inJapanese(scene("Home / Close"), translated), scene("Home / Close"));
+  });
+});
 
 describe("scenes of the video", () => {
   it("puts the browsers of one scenario into one scene", () => {

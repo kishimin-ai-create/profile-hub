@@ -21,12 +21,8 @@ import preferObjectDerivedUnion from "./rules/prefer-object-derived-union.mjs";
 import requireBlankLineBetweenFormFields from "./rules/require-blank-line-between-form-fields.mjs";
 
 /**
- * Directories that make up the unidirectional layers. `app/` and `features/`
- * are declared separately; everything listed here is shared ground that both
- * may depend on.
- *
- * `gen/` is deliberately absent. Generated output is already ignored, and
- * leaving it unclassified keeps it importable from anywhere without a policy.
+ * Shared ground that `app/` and `features/` may both depend on. `gen/` is left
+ * out on purpose: unclassified, it stays importable from anywhere.
  */
 const sharedDirectories = [
   "api",
@@ -47,10 +43,8 @@ const sharedDirectories = [
 
 /**
  * Builds the shared React lint configuration for one application.
- *
  * @param {{ tsconfigRootDir: string, oxlintConfigPath?: string }} options
- *   `tsconfigRootDir` must be the consuming application's directory, because
- *   type-aware linting resolves the TypeScript project from it.
+ *   `tsconfigRootDir` is the consuming application's directory (type-aware linting).
  */
 export const createReactConfig = ({ tsconfigRootDir, oxlintConfigPath = "./.oxlintrc.json" }) =>
   defineConfig([

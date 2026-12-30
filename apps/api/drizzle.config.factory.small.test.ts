@@ -24,33 +24,12 @@ const withDotEnv = (contents: string): string => {
 };
 
 afterEach(() => {
-  while (createdDirectories.length > 0) {
-    const directory = createdDirectories.pop();
-    if (directory) {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  }
+  createdDirectories.splice(0).forEach((directory) => {
+    rmSync(directory, { recursive: true, force: true });
+  });
 });
 
-/**
- * Reads the connection URL out of a Drizzle config.
- *
- * `Config` is a union discriminated by dialect, so `dbCredentials` is not
- * reachable on the common shape. Narrowing through `unknown` keeps the test
- * honest about what it actually inspects instead of asserting a type.
- */
-const readConfiguredUrl = (config: unknown): string | undefined => {
-  if (typeof config !== "object" || config === null || !("dbCredentials" in config)) {
-    return undefined;
-  }
-
-  const { dbCredentials } = config;
-  if (typeof dbCredentials !== "object" || dbCredentials === null || !("url" in dbCredentials)) {
-    return undefined;
-  }
-
-  return typeof dbCredentials.url === "string" ? dbCredentials.url : undefined;
-};
+const connectedTo = (url: string) => ({ dbCredentials: { url } });
 
 describe("createDrizzleConfig", () => {
   test("prefers DATABASE_URL when it is set", () => {
@@ -59,8 +38,8 @@ describe("createDrizzleConfig", () => {
       NO_DOTENV_DIR,
     );
 
-    expect(readConfiguredUrl(config)).toBe(
-      "postgresql://app:secret@db.example.com:5432/profile_hub",
+    expect(config).toMatchObject(
+      connectedTo("postgresql://app:secret@db.example.com:5432/profile_hub"),
     );
   });
 
@@ -75,7 +54,7 @@ describe("createDrizzleConfig", () => {
       NO_DOTENV_DIR,
     );
 
-    expect(readConfiguredUrl(config)).toBe("postgresql://app:secret@localhost:5432/profile_hub");
+    expect(config).toMatchObject(connectedTo("postgresql://app:secret@localhost:5432/profile_hub"));
   });
 
   test("percent-encodes credentials so a password cannot break the URL apart", () => {
@@ -89,7 +68,9 @@ describe("createDrizzleConfig", () => {
       NO_DOTENV_DIR,
     );
 
-    expect(readConfiguredUrl(config)).toBe("postgresql://a%40b:p%2Fw@localhost:5432/profile_hub");
+    expect(config).toMatchObject(
+      connectedTo("postgresql://a%40b:p%2Fw@localhost:5432/profile_hub"),
+    );
   });
 
   test("falls back to port 5432 when DB_PORT is not given", () => {
@@ -104,7 +85,7 @@ describe("createDrizzleConfig", () => {
       NO_DOTENV_DIR,
     );
 
-    expect(readConfiguredUrl(config)).toBe("postgresql://app:secret@localhost:5432/profile_hub");
+    expect(config).toMatchObject(connectedTo("postgresql://app:secret@localhost:5432/profile_hub"));
   });
 
   test("rejects a configuration with no usable connection details", () => {
@@ -122,8 +103,8 @@ describe("createDrizzleConfig reading .env", () => {
   test("falls back to DATABASE_URL in .env when the environment has none", () => {
     const cwd = withDotEnv("DATABASE_URL=postgresql://app:secret@localhost:5432/profile_hub\n");
 
-    expect(readConfiguredUrl(createDrizzleConfig({}, cwd))).toBe(
-      "postgresql://app:secret@localhost:5432/profile_hub",
+    expect(createDrizzleConfig({}, cwd)).toMatchObject(
+      connectedTo("postgresql://app:secret@localhost:5432/profile_hub"),
     );
   });
 
@@ -131,10 +112,8 @@ describe("createDrizzleConfig reading .env", () => {
     const cwd = withDotEnv("DATABASE_URL=postgresql://from:file@localhost:5432/from_file\n");
 
     expect(
-      readConfiguredUrl(
-        createDrizzleConfig({ DATABASE_URL: "postgresql://from:env@localhost:5432/from_env" }, cwd),
-      ),
-    ).toBe("postgresql://from:env@localhost:5432/from_env");
+      createDrizzleConfig({ DATABASE_URL: "postgresql://from:env@localhost:5432/from_env" }, cwd),
+    ).toMatchObject(connectedTo("postgresql://from:env@localhost:5432/from_env"));
   });
 
   test("ignores comments, blank lines, and lines without a separator", () => {
@@ -147,24 +126,24 @@ describe("createDrizzleConfig reading .env", () => {
       ].join("\n"),
     );
 
-    expect(readConfiguredUrl(createDrizzleConfig({}, cwd))).toBe(
-      "postgresql://app:secret@localhost:5432/profile_hub",
+    expect(createDrizzleConfig({}, cwd)).toMatchObject(
+      connectedTo("postgresql://app:secret@localhost:5432/profile_hub"),
     );
   });
 
   test("strips surrounding double quotes from a value", () => {
     const cwd = withDotEnv('DATABASE_URL="postgresql://app:secret@localhost:5432/profile_hub"\n');
 
-    expect(readConfiguredUrl(createDrizzleConfig({}, cwd))).toBe(
-      "postgresql://app:secret@localhost:5432/profile_hub",
+    expect(createDrizzleConfig({}, cwd)).toMatchObject(
+      connectedTo("postgresql://app:secret@localhost:5432/profile_hub"),
     );
   });
 
   test("strips surrounding single quotes from a value", () => {
     const cwd = withDotEnv("DATABASE_URL='postgresql://app:secret@localhost:5432/profile_hub'\n");
 
-    expect(readConfiguredUrl(createDrizzleConfig({}, cwd))).toBe(
-      "postgresql://app:secret@localhost:5432/profile_hub",
+    expect(createDrizzleConfig({}, cwd)).toMatchObject(
+      connectedTo("postgresql://app:secret@localhost:5432/profile_hub"),
     );
   });
 
@@ -179,8 +158,8 @@ describe("createDrizzleConfig reading .env", () => {
       ].join("\n"),
     );
 
-    expect(readConfiguredUrl(createDrizzleConfig({}, cwd))).toBe(
-      "postgresql://app:secret@db.example.com:15432/profile_hub",
+    expect(createDrizzleConfig({}, cwd)).toMatchObject(
+      connectedTo("postgresql://app:secret@db.example.com:15432/profile_hub"),
     );
   });
 

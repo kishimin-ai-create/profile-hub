@@ -205,6 +205,7 @@ Run these from a workspace directory unless stated otherwise.
 | `bun run test:acceptance` | Run the acceptance tests (repository root)               |
 | `bun run e2e`             | Run the Playwright end-to-end tests (frontends)          |
 | `bun run lint`            | Run `oxlint`, then `eslint`                              |
+| `bun run lint:repository` | Check the limits in `CLAUDE.md` (repository root)        |
 | `bun run lint:markup`     | Run markuplint over the JSX (frontends)                  |
 | `bun run typecheck`       | Type check without emitting                              |
 | `bun run format:check`    | Check formatting with Prettier (repository root)         |

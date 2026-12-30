@@ -36,6 +36,13 @@ application at once.
 work. Turn on orval's mock output in the same change that adds the endpoint, so the generated
 handler the rule points at exists.
 
+## Repository limits
+
+`eslint/repository.mjs` and `limits/` hold the limits of the root `CLAUDE.md`. They run from the
+repository root with `bun run lint:repository`, because no workspace covers `acceptance/`, and
+disable comments do not lift them. CI also counts the acceptance criteria of the issues that a pull
+request closes.
+
 ## Architectural boundaries
 
 `eslint-plugin-boundaries` enforces the unidirectional layering:

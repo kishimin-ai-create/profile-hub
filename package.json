@@ -7,7 +7,8 @@
   ],
   "scripts": {
     "typecheck": "bun run --filter '*' typecheck",
-    "lint": "bun run --filter '*' lint",
+    "lint": "bun run lint:repository && bun run --filter '*' lint",
+    "lint:repository": "eslint --no-inline-config . && node packages/config/limits/check-acceptance-size.mjs",
     "test": "bun run --filter '*' test",
     "test:acceptance": "bun test ./acceptance",
     "build": "bun run --filter '*' build",
@@ -15,6 +16,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "eslint": "9.39.5",
     "prettier": "^3.8.3"
   }
 }

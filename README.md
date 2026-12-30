@@ -124,7 +124,7 @@ dependency list.
 | `apps/admin-web`    | Administrator console (Vite + React)                            |
 | `apps/api`          | Hono API                                                        |
 | `apps/public-web`   | Public site (Vite + React)                                      |
-| `infra`             | Sakura Cloud configuration, not yet written                     |
+| `infra`             | Deployment configuration (Cloudflare), not yet written          |
 | `packages/config`   | Shared lint, formatting, and TypeScript baselines               |
 | `packages/types`    | Types shared between the applications and the API               |
 | `packages/ui`       | Shared UI components, empty until the design tokens are settled |

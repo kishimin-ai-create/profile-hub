@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { criteriaPage, japaneseTitle, parseCriteria } from "./criteria-page.mjs";
-import { criteriaMessages } from "./messages.mjs";
+import { criteriaPage, parseCriteria } from "./criteria-page.mjs";
 
 const body = [
-  "<!-- title-ja: 最初のページを作る -->",
+  "# 最初のページを作る",
   "## Acceptance criteria",
   "```gherkin",
   "# language: ja",
+  "# en: Home",
   "機能: 最初のページ",
   "",
+  "  # en: Open",
   "  シナリオアウトライン: 開く",
   "    もし <ページ> を開く",
   "    ならば 表示される",
@@ -30,7 +31,9 @@ const body = [
   "## Notes",
   "- not a check",
 ].join("\r\n");
-const issue = { number: 7, title: "Home", state: "open", html_url: "https://x/7", body };
+const english = "## Acceptance criteria\nFeature: Home\nScenario: Open\nWhen opened";
+const issue = { number: 7, title: "Home", state: "open", html_url: "https://x/7", body: english };
+const translations = new Map([[7, body]]);
 const epic = {
   number: 1,
   title: "Epic",
@@ -44,6 +47,7 @@ describe("reading criteria", () => {
     assert.deepEqual(parseCriteria(body).scenarios, [
       {
         name: "開く",
+        english: "Home / Open",
         steps: [
           { keyword: "もし", text: "<ページ> を開く" },
           { keyword: "ならば", text: "表示される" },
@@ -52,6 +56,7 @@ describe("reading criteria", () => {
       },
       {
         name: "戻る",
+        english: undefined,
         steps: [
           { keyword: "前提", text: "開いている" },
           { keyword: "かつ", text: "読み終えている" },
@@ -83,16 +88,10 @@ describe("reading criteria", () => {
   it("finds nothing in an issue without either section", () => {
     assert.deepEqual(parseCriteria(null), { scenarios: [], checks: [] });
   });
-
-  it("prefers the Japanese title, then the feature, then the title", () => {
-    assert.equal(japaneseTitle(issue), "最初のページを作る");
-    assert.equal(japaneseTitle({ ...issue, body: body.replace(/<!--.*-->/, "") }), "最初のページ");
-    assert.equal(japaneseTitle({ ...issue, body: null }), "Home");
-  });
 });
 
 describe("the page of criteria", () => {
-  const page = criteriaPage([issue, epic]);
+  const page = criteriaPage([issue, epic], translations);
 
   it("shows each issue under the group of the epic, with a link and an anchor", () => {
     assert.match(page, /公開サイト[\s\S]*id="issue-7"[\s\S]*最初のページを作る/);
@@ -106,7 +105,7 @@ describe("the page of criteria", () => {
 
   it("marks what follows a result as a result, but not what follows a condition", () => {
     const steps = "シナリオ: a\n前提 b\nかつ c\nならば d\nかつ e\nもし f\nかつ g";
-    const marked = criteriaPage([{ ...issue, body: `## Acceptance criteria\n${steps}` }]);
+    const marked = criteriaPage([issue], new Map([[7, `## Acceptance criteria\n${steps}`]]));
     const results = [...marked.matchAll(/class="then"><dt>[^<]+<\/dt><dd>(\w)/g)];
     assert.deepEqual(
       results.map(([, text]) => text),
@@ -114,19 +113,21 @@ describe("the page of criteria", () => {
     );
   });
 
+  it("shows the English of an issue without a translation, and says so", () => {
+    const untranslated = criteriaPage([issue], new Map());
+    assert.match(untranslated, /Open/);
+    assert.match(untranslated, /日本語訳がまだありません/);
+    assert.doesNotMatch(page, /日本語訳がまだありません/);
+  });
+
   it("leaves out an issue that has nothing to accept", () => {
-    assert.doesNotMatch(criteriaPage([{ ...issue, number: 8, body: "text" }]), /issue-8/);
+    assert.doesNotMatch(
+      criteriaPage([{ ...issue, number: 8, body: "text" }], translations),
+      /issue-8/,
+    );
   });
 
   it("loads nothing from other servers", () => {
     assert.doesNotMatch(page, /<(script|link|img)[^>]+(src|href)=/);
-  });
-});
-
-describe("the message in Discord", () => {
-  it("names the issue in Japanese and links to its place on the page", () => {
-    const [message] = criteriaMessages(issue, "https://o.github.io/r/");
-    assert.match(message, /#7 最初のページを作る/);
-    assert.match(message, /https:\/\/o\.github\.io\/r\/#issue-7/);
   });
 });

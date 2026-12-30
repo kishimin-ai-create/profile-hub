@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import { readTranslations } from "../acceptance-review/translations.mjs";
 import { agreementProblems } from "./agreed-tests.mjs";
+import { criteriaSection } from "./gherkin.mjs";
 import { criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const gh = (...args) => JSON.parse(execFileSync("gh", args, { encoding: "utf8" }));
@@ -21,7 +22,7 @@ const problems = [
   ...criteriaProblems(issues),
   ...translationProblems(issues, readTranslations()),
   ...agreementProblems(
-    issues.map(({ number, body }) => ({ name: `Issue #${number}`, text: body })),
+    issues.map(({ number, body }) => ({ name: `Issue #${number}`, text: criteriaSection(body) })),
   ),
 ];
 problems.forEach((problem) => console.error(problem));

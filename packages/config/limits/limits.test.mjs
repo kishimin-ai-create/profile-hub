@@ -141,7 +141,7 @@ describe("acceptance tests agreed with the owner", () => {
 
   it("accepts an agreed test, and text without any", () => {
     assert.deepEqual(problemsIn(feature("When c", "Then d")), []);
-    assert.deepEqual(problemsIn("## Engineering checks\n- [ ] a"), []);
+    assert.deepEqual(problemsIn(""), []);
   });
 
   it("rejects a test nobody agreed on", () => {
@@ -155,6 +155,19 @@ describe("acceptance tests agreed with the owner", () => {
       changed.map((steps) => problemsIn(feature(...steps)).length),
       [1, 1, 1],
     );
+  });
+
+  it("rejects every line that is not part of an agreed test", () => {
+    const extras = ["    * e", "  Example: e", "  @skip", "  Rule: e", "    | e |", '    """'];
+    assert.deepEqual(
+      extras.map((extra) => problemsIn(feature("When c", "Then d", extra)).length > 0),
+      extras.map(() => true),
+    );
+  });
+
+  it("accepts comments, blank lines and the fences of an issue", () => {
+    const text = ["```gherkin", "# why", feature("When c", "", "Then d"), "```"].join("\n");
+    assert.deepEqual(problemsIn(text), []);
   });
 
   it("rejects an agreed test that is written twice", () => {

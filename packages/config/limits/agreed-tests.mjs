@@ -67,13 +67,26 @@ const problemOf = ({ name, scenario, isRepeated }, agreed) => {
     : `${name} changes the steps of "${scenario.key}", which only the owner may do.`;
 };
 
-/** `sources` are issues and feature files, each with a name and its text. */
-export const agreementProblems = (sources, agreed = agreedTests) =>
+// Gherkin has more ways to add or skip a step (`*`, `Example:`, `@skip`), so only this is allowed.
+const allowedLine = /^\s*($|#|```|(Feature|Scenario): |(Given|When|Then|And) )/;
+const unknownLines = ({ name, text }) =>
+  text
+    .split(/\r?\n/)
+    .filter((line) => !allowedLine.test(line))
+    .map((line) => `${name} has a line that is no part of an agreed test: "${line.trim()}"`);
+
+const scenarioProblems = (sources, agreed) =>
   sources
-    .flatMap(({ name, text }) => scenariosIn(text ?? "").map((scenario) => ({ name, scenario })))
+    .flatMap(({ name, text }) => scenariosIn(text).map((scenario) => ({ name, scenario })))
     .map((each, index, all) => ({
       ...each,
       isRepeated: all.slice(0, index).some(({ scenario }) => scenario.key === each.scenario.key),
     }))
     .map((each) => problemOf(each, agreed))
     .filter((problem) => problem !== undefined);
+
+/** `sources` are the criteria of issues and feature files, each with a name and its text. */
+export const agreementProblems = (sources, agreed = agreedTests) => [
+  ...sources.flatMap(unknownLines),
+  ...scenarioProblems(sources, agreed),
+];

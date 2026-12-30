@@ -14,4 +14,6 @@ const isUnchanged =
 const fromInput = () => JSON.parse(readFileSync(0, "utf8")).filter((issue) => !issue.pull_request);
 const issues = event.issue ? [event.issue] : fromInput();
 
-await sendToDiscord(isUnchanged ? [] : issues.flatMap(criteriaMessages));
+const messages = issues.flatMap((issue) => criteriaMessages(issue, process.env.PAGE_URL));
+
+await sendToDiscord(isUnchanged ? [] : messages);

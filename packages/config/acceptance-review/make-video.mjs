@@ -27,20 +27,34 @@ const durationOf = (file) =>
     ),
   );
 const text = (file, options) => `drawtext=fontfile=font:textfile=${file}:${options}`;
+// The ffmpeg of Ubuntu draws a box for every line break, so each line is drawn by itself.
+const paragraph = (name, lines, { top, height, style }) =>
+  lines.map((line, index) => {
+    writeFileSync(join(output, `${name}-${index}`), line);
+    return text(`${name}-${index}`, `${style}:x=40:y=${top + index * height}`);
+  });
 
 const places = ["960:0", "0:540", "960:540"];
 
 const durations = scenes.map(({ title, steps, passed, clips }, index) => {
   const duration = Math.max(...clips.map(({ path }) => durationOf(path))) + holdSeconds;
   const result = passed ? "成功" : "失敗";
-  writeFileSync(join(output, `title-${index}`), wrap(`${title}（${result}）`, 48));
-  writeFileSync(join(output, `steps-${index}`), steps.map((step) => wrap(step, 54)).join("\n"));
+  const heading = wrap(`${title}（${result}）`, 48).split("\n");
+  const body = steps.flatMap((step) => wrap(step, 54).split("\n"));
   clips.forEach(({ browser }, clip) => writeFileSync(join(output, `name-${clip}`), browser));
 
   const canvas = [
     `color=c=0x111827:s=1920x1080:r=25:d=${duration}`,
-    text(`title-${index}`, "fontsize=34:fontcolor=white:x=40:y=40:line_spacing=10"),
-    text(`steps-${index}`, "fontsize=30:fontcolor=0xd1d5db:x=40:y=170:line_spacing=14"),
+    ...paragraph(`title-${index}`, heading, {
+      top: 40,
+      height: 50,
+      style: "fontsize=34:fontcolor=white",
+    }),
+    ...paragraph(`steps-${index}`, body, {
+      top: 70 + heading.length * 50,
+      height: 46,
+      style: "fontsize=30:fontcolor=0xd1d5db",
+    }),
   ].join(",");
   const panels = clips.map(
     (_, clip) =>

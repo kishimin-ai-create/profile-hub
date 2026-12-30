@@ -65,25 +65,34 @@ const isResult = (steps, index) =>
     .findLast(({ keyword }) => /^(前提|もし|ならば|Given|When|Then)$/.test(keyword))
     ?.keyword.match(/^(ならば|Then)$/) != null;
 
-const scenarioBlock = ({ name, steps, examples }) => {
+const testBlock = ({ name, steps, examples, issue }, index) => {
   const rows = steps.map(
-    ({ keyword, text }, index) =>
-      `<div class="${isResult(steps, index) ? "then" : ""}"><dt>${keyword}</dt><dd>${inline(text)}</dd></div>`,
+    ({ keyword, text }, step) =>
+      `<div class="${isResult(steps, step) ? "then" : ""}"><dt>${keyword}</dt><dd>${inline(text)}</dd></div>`,
   );
-  return `<li><h4>${inline(name)}</h4><dl>${rows.join("")}</dl>${examples.length > 1 ? examplesTable(examples) : ""}</li>`;
+  return `<article id="test-${index + 1}">
+<h3>${inline(name)}</h3>
+<p>確かめる作業: <a href="#issue-${issue.number}">${inline(issue.title)}</a></p>
+<dl>${rows.join("")}</dl>${examples.length > 1 ? examplesTable(examples) : ""}
+</article>`;
 };
 
 const untranslated = "<p>日本語訳がまだありません。</p>";
 
-const issueBlock = (issue) => {
-  const { scenarios, checks } = parseCriteria(issue.text);
+const issueBlock = (issue, tests) => {
+  const { checks } = parseCriteria(issue.text);
   const state = issue.state === "closed" ? "<b>完了</b>" : "";
+  const links = tests.flatMap((test, index) =>
+    test.issue.number === issue.number
+      ? [`<p>受け入れテスト: <a href="#test-${index + 1}">${inline(test.name)}</a></p>`]
+      : [],
+  );
   return `<article id="issue-${issue.number}">
 <h3>${inline(issue.title)} ${state}</h3>
 <p><a href="${escape(issue.html_url)}">Issue #${issue.number} を開く（英語）</a></p>
 ${issue.isTranslated ? "" : untranslated}
-${scenarios.length > 0 ? `<ol>${scenarios.map(scenarioBlock).join("")}</ol>` : ""}
-${checks.length > 0 ? `<details${scenarios.length === 0 ? " open" : ""}><summary>開発で確かめること（${checks.length}）</summary><ul>${checks.map(({ text, done }) => `<li class="${done ? "done" : ""}">${inline(text)}</li>`).join("")}</ul></details>` : ""}
+${links.join("")}
+${checks.length > 0 ? `<details><summary>開発で確かめること（${checks.length}）</summary><ul>${checks.map(({ text, done }) => `<li class="${done ? "done" : ""}">${inline(text)}</li>`).join("")}</ul></details>` : ""}
 </article>`;
 };
 
@@ -105,13 +114,12 @@ nav a{display:block;padding:5px 0;text-decoration:none}
 nav a:hover{text-decoration:underline}
 main>section>h2{font-size:26px;margin:0 0 8px;padding-bottom:8px;border-bottom:3px solid var(--main)}
 main>section{margin-bottom:56px}
+.lead{margin:64px 0 32px;font-size:20px;font-weight:700}
 article{padding:24px 0;border-bottom:1px solid var(--line)}
 h3{font-size:21px;line-height:1.45;margin:0}
 h3 b{font-size:13px;background:var(--then);padding:3px 8px;border-radius:4px;vertical-align:3px}
 article>p{margin:2px 0 16px;font-size:14px}
-ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:28px 36px}
-h4{font-size:17px;line-height:1.5;margin:0 0 8px}
-dl{margin:0;font-size:15px;line-height:1.65}
+dl{margin:0;line-height:1.65}
 dl div{display:grid;grid-template-columns:4em minmax(0,1fr);padding:3px 6px;border-radius:4px}
 dl .then{background:var(--then)}
 dt{color:var(--soft)}
@@ -119,7 +127,7 @@ dd{margin:0}
 table{border-collapse:collapse;margin:10px 6px 0;font-size:14px}
 th,td{text-align:left;padding:3px 12px 3px 0;border-bottom:1px solid var(--line);font-weight:400}
 th{color:var(--soft)}
-details{margin-top:20px}
+details{margin-top:8px}
 summary{cursor:pointer;color:var(--soft);padding:6px 0}
 details ul{margin:4px 0 0;padding-left:1.4em}
 .done{color:var(--soft);text-decoration:line-through}
@@ -139,8 +147,18 @@ field.addEventListener("input",()=>{
     shown+=article.hidden?0:1;
     document.querySelector('nav a[href="#'+article.id+'"]').hidden=article.hidden;
   }
+  for(const list of document.querySelectorAll("details"))list.open=words.length>0;
+  document.querySelector(".lead").hidden=!document.querySelector('article[id^="issue-"]:not([hidden])');
   for(const section of document.querySelectorAll("main>section"))section.hidden=!section.querySelector("article:not([hidden])");
   none.hidden=shown>0;
+});
+// A link may lead to something the search has hidden.
+document.addEventListener("click",({target})=>{
+  const link=target.closest('a[href^="#"]');
+  if(link&&document.getElementById(link.hash.slice(1)).hidden){
+    field.value="";
+    field.dispatchEvent(new Event("input"));
+  }
 });
 `;
 
@@ -166,18 +184,26 @@ export const criteriaPage = (issues, translations) => {
       members: numbers.flatMap((number) => shown.filter((issue) => issue.number === number)),
     }))
     .filter(({ members }) => members.length > 0);
-  const count = shown.reduce((sum, { text }) => sum + parseCriteria(text).scenarios.length, 0);
+  const tests = groups.flatMap(({ members }) =>
+    members.flatMap((issue) =>
+      parseCriteria(issue.text).scenarios.map((scenario) => ({ ...scenario, issue })),
+    ),
+  );
+  const testIndex = tests.map(
+    ({ name }, position) => `<a href="#test-${position + 1}">${inline(name)}</a>`,
+  );
   const index = groups.map(
     ({ name, members }) =>
       `<h2>${name}</h2>${members.map((issue) => `<a href="#issue-${issue.number}">${inline(issue.title)}</a>`).join("")}`,
   );
   const sections = groups.map(
-    ({ name, members }) => `<section><h2>${name}</h2>${members.map(issueBlock).join("")}</section>`,
+    ({ name, members }) =>
+      `<section><h2>${name}</h2>${members.map((issue) => issueBlock(issue, tests)).join("")}</section>`,
   );
   return `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>profile-hub 受け入れ条件</title><style>${style}</style></head><body>
-<header><h1>profile-hub 受け入れ条件</h1><p>できあがったときに、どう動けばよいかの一覧です。全部で ${count} 件の場面があります。おかしい所があれば、Claude に日本語で伝えてください。</p><input id="search" type="search" placeholder="言葉で絞り込む（例: ログイン）" aria-label="言葉で絞り込む"></header>
-<div class="page"><nav aria-label="目次">${index.join("")}</nav><main>${sections.join("")}<p id="none" hidden>当てはまるものがありません。</p></main></div>
+<header><h1>profile-hub 受け入れ条件</h1><p>できあがったときに、どう動けばよいかの一覧です。受け入れテストは全部で ${tests.length} 本あります。おかしい所があれば、Claude に日本語で伝えてください。</p><input id="search" type="search" placeholder="言葉で絞り込む（例: ログイン）" aria-label="言葉で絞り込む"></header>
+<div class="page"><nav aria-label="目次"><h2>受け入れテスト</h2>${testIndex.join("")}${index.join("")}</nav><main><section><h2>受け入れテスト</h2>${tests.map(testBlock).join("")}</section><p class="lead">作業ごとに、開発で確かめること</p>${sections.join("")}<p id="none" hidden>当てはまるものがありません。</p></main></div>
 <script>${script}</script></body></html>
 `;
 };

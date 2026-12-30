@@ -1,5 +1,4 @@
 import { parseCriteria } from "../limits/gherkin.mjs";
-import { titleOf } from "./criteria-page.mjs";
 import { browsersOf } from "./video-words.mjs";
 
 // Discord refuses longer messages.
@@ -17,23 +16,17 @@ const oneMessage = (head, lines, foot, unit) => {
 };
 
 export const criteriaMessage = (translations, page) => {
-  const entries = [...translations.values()].map((text) => ({
-    title: titleOf(text),
-    count: parseCriteria(text).scenarios.length,
-  }));
-  const total = entries.reduce((sum, { count }) => sum + count, 0);
+  const tests = [...translations.values()].flatMap((text) => parseCriteria(text).scenarios);
   return oneMessage(
     [
       "**profile-hub 受け入れ条件の資料**",
-      `${entries.length} 件の作業、あわせて ${total} 場面です。くわしい内容は、この 1 ページにまとめてあります。`,
+      `受け入れテストは ${tests.length} 本、作業は ${translations.size} 件です。くわしい内容は、この 1 ページにまとめてあります。`,
       page,
       "",
     ],
-    entries
-      .filter(({ count }) => count > 0)
-      .map(({ title, count }) => `- ${title}（${count} 場面）`),
+    tests.map(({ name }) => `- ${name}`),
     [],
-    "件",
+    "本",
   );
 };
 

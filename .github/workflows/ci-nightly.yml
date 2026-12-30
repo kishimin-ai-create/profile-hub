@@ -82,6 +82,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # At night and not in a pull request, which a new advisory would stop for a reason of its own.
+  audit:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # It reads bun.lock, so nothing has to be installed.
+      - name: Look for known vulnerabilities
+        run: bun audit
+
   packages:
     name: All tests (packages)
     runs-on: ubuntu-latest

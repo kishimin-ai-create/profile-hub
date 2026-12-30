@@ -11,19 +11,18 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  ...(process.env.CI && { workers: 1 }),
   reporter: "html",
   use: {
     baseURL,
     trace: "on-first-retry",
   },
   projects: supportedBrowsers(devices),
-  webServer:
-    process.env.PLAYWRIGHT_BASE_URL === undefined
-      ? {
-          command: "bun run dev",
-          reuseExistingServer: !process.env.CI,
-          url: baseURL,
-        }
-      : undefined,
+  ...(process.env.PLAYWRIGHT_BASE_URL === undefined && {
+    webServer: {
+      command: "bun run dev",
+      reuseExistingServer: !process.env.CI,
+      url: baseURL,
+    },
+  }),
 });

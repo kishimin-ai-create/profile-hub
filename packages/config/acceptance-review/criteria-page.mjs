@@ -59,11 +59,12 @@ const examplesTable = ([head, ...rows]) => {
 };
 
 // 「かつ」 after a result is a result too.
-const isResult = (steps, index) =>
-  steps
+const isResult = (steps, index) => {
+  const last = steps
     .slice(0, index + 1)
-    .findLast(({ keyword }) => /^(前提|もし|ならば|Given|When|Then)$/.test(keyword))
-    ?.keyword.match(/^(ならば|Then)$/) != null;
+    .findLast(({ keyword }) => /^(前提|もし|ならば|Given|When|Then)$/.test(keyword));
+  return ["ならば", "Then"].includes(last?.keyword);
+};
 
 const scenarioBlock = ({ name, steps, examples }) => {
   const rows = steps.map(

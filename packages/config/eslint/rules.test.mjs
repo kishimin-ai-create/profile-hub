@@ -3,6 +3,7 @@ import { RuleTester } from "eslint";
 import tseslint from "typescript-eslint";
 
 import limitPropsKeys from "./rules/limit-props-keys.mjs";
+import preferGeneratedImageMswHandler from "./rules/prefer-generated-image-msw-handler.mjs";
 import preferNamedExportsInUtils from "./rules/prefer-named-exports-in-utils.mjs";
 import preferObjectDerivedUnion from "./rules/prefer-object-derived-union.mjs";
 import requireBlankLineBetweenFormFields from "./rules/require-blank-line-between-form-fields.mjs";
@@ -113,6 +114,25 @@ ruleTester.run("require-blank-line-between-form-fields", requireBlankLineBetween
         ");",
       ].join("\n"),
       errors: [{ messageId: "blankLine" }],
+    },
+  ],
+});
+
+ruleTester.run("prefer-generated-image-msw-handler", preferGeneratedImageMswHandler, {
+  valid: [
+    // Only the image endpoint has a generated handler to defer to.
+    { code: 'http.post("*/sections", () => HttpResponse.json({}));' },
+    // Other methods on the same path are not the generated handler's job.
+    { code: 'http.get("*/images", () => HttpResponse.json({}));' },
+    // The path is matched exactly, so a nested resource is left alone.
+    { code: 'http.post("*/images/:id", () => HttpResponse.json({}));' },
+    // Only MSW's `http` object is inspected, not any client with a `post`.
+    { code: 'client.post("*/images", body);' },
+  ],
+  invalid: [
+    {
+      code: 'http.post("*/images", () => HttpResponse.json({}));',
+      errors: [{ messageId: "preferGeneratedHandler" }],
     },
   ],
 });

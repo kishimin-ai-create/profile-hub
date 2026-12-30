@@ -65,9 +65,9 @@ product features exist yet.
 | Container images  | Only `apps/api` has a Dockerfile, and it expects sources that do not exist |
 
 The lint baseline is ported from [mojica](https://github.com/kishimin/mojica); see
-`packages/config/README.md` for what is enforced and what was deliberately left out. The remaining
-work — the data model, the endpoints, the screens, i18n, SEO, and deployment — is tracked in the
-issue tracker: <https://github.com/kishimin-ai-create/profile-hub/issues/1>
+`packages/config/README.md` for what is enforced. The remaining work — the data model, the
+endpoints, the screens, i18n, SEO, and deployment — is tracked in the issue tracker:
+<https://github.com/kishimin-ai-create/profile-hub/issues/1>
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 

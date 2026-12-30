@@ -20,20 +20,17 @@ apart the first time one of them was relaxed to get a change through.
 
 ## Custom rules
 
-`eslint/rules/` holds four rules with no upstream equivalent. `eslint/rules.test.mjs` covers each of
+`eslint/rules/` holds five rules with no upstream equivalent. `eslint/rules.test.mjs` covers each of
 them, and CI runs it, because these rules exist in one place only — a regression here weakens every
 application at once.
 
 | Rule                                     | What it enforces                                            |
 | ---------------------------------------- | ----------------------------------------------------------- |
 | `prefer-object-derived-union`            | String unions derive from an `as const` object              |
+| `prefer-generated-image-msw-handler`     | No hand-written `http.post("*/images")` MSW handler         |
 | `prefer-named-exports-in-utils`          | No default exports under `utils/`                           |
 | `limit-props-keys`                       | A `*Props` type carries at most five keys                   |
 | `require-blank-line-between-form-fields` | Direct children of a `<form>` are separated by a blank line |
-
-mojica's fifth rule, `prefer-generated-image-msw-handler`, is not ported. It matches the literal
-string `http.post("*/images"`, which is mojica's image-generation endpoint; profile-hub has no
-equivalent concept for it to protect.
 
 ## Architectural boundaries
 

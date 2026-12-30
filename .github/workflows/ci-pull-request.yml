@@ -74,6 +74,10 @@ jobs:
     name: Custom ESLint rule tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
 
     steps:
       - name: Check out repository
@@ -101,6 +105,16 @@ jobs:
       - name: Run rule regression tests
         run: bun run test
         working-directory: packages/config
+
+      # These limits run here because this check is already required to merge.
+      - name: Check comments, tests and acceptance support code
+        run: bun run lint:repository
+
+      - name: Check the number of acceptance criteria
+        run: node packages/config/limits/check-issue-criteria.mjs "$PR_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
 
   acceptance:
     name: Acceptance tests
@@ -186,6 +200,60 @@ jobs:
         with:
           name: ${{ matrix.workspace }}-${{ matrix.size }}-test-results
           path: apps/${{ matrix.workspace }}/test-result.json
+          if-no-files-found: error
+          retention-days: 14
+
+  recordings:
+    name: E2E recordings (${{ matrix.workspace }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: [public-web, admin-web]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Look for E2E tests
+        id: e2e
+        run: |
+          if [ -d "apps/${{ matrix.workspace }}/e2e" ]; then
+            echo "exist=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No e2e directory yet, so there is nothing to record"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.e2e.outputs.exist == 'true'
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        if: steps.e2e.outputs.exist == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Install the browser
+        if: steps.e2e.outputs.exist == 'true'
+        run: bunx playwright install --with-deps chromium
+        working-directory: apps/${{ matrix.workspace }}
+
+      - name: Record the E2E tests
+        if: steps.e2e.outputs.exist == 'true'
+        run: bun run e2e --project=chromium
+        working-directory: apps/${{ matrix.workspace }}
+
+      # A passing test does not show whether the screen is usable, so a person
+      # watches these before the merge.
+      - name: Upload the recordings
+        if: ${{ !cancelled() && steps.e2e.outputs.exist == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.workspace }}-e2e-recordings
+          path: apps/${{ matrix.workspace }}/test-results/**/*.webm
           if-no-files-found: error
           retention-days: 14
 

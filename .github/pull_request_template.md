@@ -26,6 +26,14 @@
 
 <!-- How it was tested and the results -->
 
+## Independent verification
+
+<!-- Who checked this, other than the author or agent that implemented it, and what they found -->
+
+## Recordings
+
+<!-- For a change to a screen: the E2E recordings that a person has watched. Otherwise "No screen changes" -->
+
 ## Notes
 
 <!-- Additional information for reviewers or anything worth mentioning -->

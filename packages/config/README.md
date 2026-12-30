@@ -43,6 +43,12 @@ repository root with `bun run lint:repository`, because no workspace covers `acc
 disable comments do not lift them. CI also counts the acceptance criteria of the issues that a pull
 request closes.
 
+## Screenshots of the stories
+
+`bun run vrt:capture` in a frontend takes a picture of every story in `storybook-static`, with
+`playwright/capture.config.ts`. A story that fails to render stops it, so an error page never
+becomes the picture that reg-suit compares with.
+
 ## Architectural boundaries
 
 `eslint-plugin-boundaries` enforces the unidirectional layering:

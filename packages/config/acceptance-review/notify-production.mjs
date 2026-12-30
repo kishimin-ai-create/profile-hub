@@ -9,6 +9,6 @@ await sendToDiscord(
     "**profile-hub 本番のテストが失敗しました**",
     "公開した後のテストが、最後まで成功しませんでした。前の版には戻していません。",
     `失敗した場面とブラウザ: <${repository}/actions/runs/${GITHUB_RUN_ID}>`,
-    `公開した内容: <${repository}/commit/${GITHUB_SHA}>`,
+    `テストに使った版: <${repository}/commit/${GITHUB_SHA}>`,
   ].join("\n"),
 );

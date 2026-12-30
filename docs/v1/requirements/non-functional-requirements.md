@@ -16,15 +16,24 @@
 
 ## Security
 
-- The whole admin API requires authentication, in one central place.
+- The whole admin API requires authentication, in one central place. Only signing in is open.
+- Sessions expire. An expired or ended session is rejected.
 - Password hashes are salted, and the password itself never reaches the API.
 - Logs contain no passwords, password hashes or tokens.
 - An unexpected failure reveals nothing internal.
+- Responses carry security headers.
 - Only the configured origins may call the API from a browser.
 - Links accept `http` and `https` only. `mailto` is allowed for the email contact.
 - Secrets live outside the repository, which is public.
 - HTTP redirects to HTTPS.
 - Search engines do not index the administrator console.
+
+## Privacy
+
+- Google Analytics runs only on the published address of the public site. Development and tests are
+  never counted.
+- Advertising is refused everywhere. No analytics cookie is stored in the EEA, the United Kingdom
+  and Switzerland.
 
 ## Accessibility and browsers
 
@@ -36,11 +45,13 @@
 
 ## SEO
 
-- The initial HTML of each content page contains its content, so it is readable without JavaScript.
+- The initial HTML of every public page contains its content, so it is readable without JavaScript.
   It is prerendered at build time and does not contradict what the client renders.
 - Each page has its own `title`, `description`, canonical URL, Open Graph tags and Twitter Card.
+  Those of the Engineering page describe the person and their work, not the site in general.
 - The home page and the Engineering page carry `Person` structured data as JSON-LD.
-- `sitemap.xml` lists the five content pages. `robots.txt` excludes the administrator console.
+- `sitemap.xml` lists the home page, both section pages and both contact pages. `robots.txt`
+  excludes the administrator console.
 
 ## Maintainability
 

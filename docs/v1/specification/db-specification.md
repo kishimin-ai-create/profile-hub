@@ -28,6 +28,12 @@ migrations. The Drizzle schema has the exact names of tables and columns.
 - Deletion removes the row.
 - `Skill` has no category and no proficiency. `Portfolio` has no slug.
 
+## Technical records
+
+Failed sign-in attempts and revoked sessions are kept in the database too, because nothing in the
+memory of a Worker survives between requests. They are part of the authentication
+([#8](https://github.com/kishimin-ai-create/profile-hub/issues/8)) and no content entities.
+
 ## Writes
 
 Writes that belong together, such as reordering, go into one `batch()`. D1 has no interactive

@@ -6,7 +6,7 @@ Figma file `cl17hpDO7KrU9S6WYPvILk`.
 
 ## Public site
 
-- The build prerenders `/`, `/engineering`, `/engineering/contact`, `/hobby` and `/hobby/contact`.
+- The build prerenders every page.
 - The home page and each section have a hero of their own.
 - The footer stays at the bottom of the window on short pages.
 - Skills are individual elements. The repository and the demo of a project are separate links, and
@@ -35,4 +35,5 @@ Figma file `cl17hpDO7KrU9S6WYPvILk`.
 ## Layout
 
 - Every screen works at desktop and mobile widths. At 375px nothing overflows horizontally.
+- Interactive targets have a minimum size for touch.
 - The focus indicator is the same and visible everywhere.

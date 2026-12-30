@@ -16,13 +16,14 @@ A visitor never signs in.
 
 ## Administrator
 
-| Use case                   | Steps                                                                                           |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Sign in                    | Enter email address and password, arrive at the dashboard                                       |
-| Change the introduction    | Open Profile, edit, save; the Engineering page shows it                                         |
-| Manage the technical stack | Open Profile, add, edit, delete or reorder skills                                               |
-| Manage contact links       | Open Profile, add, edit, delete or reorder links of a section                                   |
-| Publish a project          | Open Portfolio, add a project, choose its section, save; only the page of that section shows it |
-| Arrange projects           | Open Portfolio, reorder the projects of one section; the other keeps its order                  |
-| Manage favourites          | Open Hobby, add, edit, delete or reorder favourites                                             |
-| Sign out                   | Sign out; the console asks for a sign-in again                                                  |
+| Use case                    | Steps                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Sign in                     | Enter email address and password, arrive at the dashboard                                       |
+| Change the introduction     | Open Profile, edit, save; the Engineering page shows it                                         |
+| Manage the technical stack  | Open Profile, add, edit, delete or reorder skills                                               |
+| Manage contact links        | Open Profile, add, edit, delete or reorder links of a section                                   |
+| Publish a project           | Open Portfolio, add a project, choose its section, save; only the page of that section shows it |
+| Correct or remove a project | Open Portfolio, open the project and edit it, or delete it after confirming                     |
+| Arrange projects            | Open Portfolio, reorder the projects of one section; the other keeps its order                  |
+| Manage favourites           | Open Hobby, add, edit, delete or reorder favourites                                             |
+| Sign out                    | Sign out; the console asks for a sign-in again                                                  |

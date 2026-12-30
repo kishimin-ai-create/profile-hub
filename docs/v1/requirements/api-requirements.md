@@ -11,14 +11,15 @@ lists the endpoints.
 ## Public space
 
 - It only reads. Its responses contain no administrator account data.
-- Projects are requested for one section, and the section is required. The API groups the contact
-  links by section. A page therefore never receives projects or links of the other section by
-  filtering them itself.
+- Projects are requested for one section, and the section is required, so a page never receives the
+  projects of the other section.
+- The API groups the contact links by section. A page renders the group of its own section and
+  filters no combined list.
 - Lists are in the order that the administrator chose.
 
 ## Admin space
 
-- One central guard covers the whole space, except what establishes or ends a session.
+- One central guard covers the whole space. Only signing in works without credentials.
 - Every collection can be listed, created, updated, deleted and reordered.
 
 ## Both spaces

@@ -25,14 +25,14 @@ has the exact schemas.
 - The browser stretches the password with PBKDF2-SHA256, at least 600,000 rounds, with a salt
   derived from the email address. It sends only the 256-bit result.
 - The API stores a salted hash of that result and compares in constant time.
-- The session is a JWT in a cookie. The console forwards `/api` to the API, so the cookie belongs to
-  the console.
+- The session is a JWT in a cookie. It expires, and it is rejected after signing out. The console
+  forwards `/api` to the API, so the cookie belongs to the console.
 - Failed attempts and revoked sessions are kept in the database, because nothing in memory survives
   between requests.
 
 ## Admin
 
-All of these need a session.
+All of these need a session, and so does everything under Authentication except signing in.
 
 | Resource                          | Endpoints                                                                                                                     |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,10 @@ All of these need a session.
 
 The list of projects can be filtered by section, and `order` applies to one section.
 
+## Health
+
+The API answers a health check without authentication.
+
 ## Input
 
 | Field                                  | Rule                                                              |
@@ -50,6 +54,7 @@ The list of projects can be filtered by section, and `order` applies to one sect
 | `name`, `summary` of a project         | Required, with a maximum length                                   |
 | `technologies`                         | Required, a list with at least one entry; also returned as a list |
 | `repositoryUrl`, `demoUrl`, `imageUrl` | Optional, `http` or `https`                                       |
+| Avatar of the profile                  | `http` or `https`                                                 |
 | Link of a favourite                    | Required, `http` or `https`                                       |
 | URL of a contact link                  | Required, `http` or `https`; `mailto` for the email link only     |
 

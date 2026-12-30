@@ -15,7 +15,7 @@ const testDir = defineBddConfig({
 const application = (name: string, port: number) => ({
   command: "bun run dev",
   cwd: join(root, "apps", name),
-  url: `http://localhost:${port}`,
+  url: `http://localhost:${port.toString()}`,
   reuseExistingServer: !process.env.CI,
 });
 
@@ -28,7 +28,7 @@ const recorded = supportedBrowsers(devices).map(({ name, use }) => ({
 export default defineConfig({
   testDir,
   outputDir: join(root, "test-results"),
-  forbidOnly: !!process.env.CI,
+  forbidOnly: Boolean(process.env.CI),
   reporter: [["list"], ["json", { outputFile: join(root, "test-results", "report.json") }]],
   use: {
     actionTimeout: 10_000,

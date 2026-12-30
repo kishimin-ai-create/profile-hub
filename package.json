@@ -6,9 +6,10 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "bun run --filter '*' typecheck",
+    "typecheck": "bun run typecheck:repository && bun run --filter '*' typecheck",
+    "typecheck:repository": "tsc --noEmit",
     "lint": "bun run lint:repository && bun run --filter '*' lint",
-    "lint:repository": "eslint --no-inline-config . && node packages/config/limits/check-acceptance-size.mjs",
+    "lint:repository": "eslint --no-inline-config --max-warnings 0 . && node packages/config/limits/check-acceptance-size.mjs",
     "test": "bun run --filter '*' test",
     "test:scenarios": "bddgen --config playwright.acceptance.config.mts && playwright test --config playwright.acceptance.config.mts",
     "build": "bun run --filter '*' build",
@@ -17,8 +18,10 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
+    "@types/node": "^24.13.3",
     "eslint": "9.39.5",
     "playwright-bdd": "^10.0.0",
-    "prettier": "^3.8.3"
+    "prettier": "^3.8.3",
+    "typescript": "^5.9.3"
   }
 }

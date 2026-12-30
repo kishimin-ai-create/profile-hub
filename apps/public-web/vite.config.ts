@@ -32,14 +32,14 @@ export default defineConfig({
       reportsDirectory: "./coverage",
       // Thresholds are opt-in through the environment so a scaffold with no
       // tests yet does not fail the build, while CI can still demand a number.
-      thresholds: process.env.COVERAGE_THRESHOLD
-        ? {
-            branches: Number(process.env.COVERAGE_THRESHOLD),
-            functions: Number(process.env.COVERAGE_THRESHOLD),
-            lines: Number(process.env.COVERAGE_THRESHOLD),
-            statements: Number(process.env.COVERAGE_THRESHOLD),
-          }
-        : undefined,
+      ...(process.env.COVERAGE_THRESHOLD && {
+        thresholds: {
+          branches: Number(process.env.COVERAGE_THRESHOLD),
+          functions: Number(process.env.COVERAGE_THRESHOLD),
+          lines: Number(process.env.COVERAGE_THRESHOLD),
+          statements: Number(process.env.COVERAGE_THRESHOLD),
+        },
+      }),
       exclude: [
         ...coverageConfigDefaults.exclude,
         "src/api/endpoints/**",

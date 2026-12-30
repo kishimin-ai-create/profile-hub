@@ -6,14 +6,15 @@
 
 過去のプロジェクトで、AT とコメントが増えすぎた。反省を書いただけでは次も繰り返したので、CI で止める。
 
-| 決まり                                                               | 止める場所                      |
-| -------------------------------------------------------------------- | ------------------------------- |
-| 1 つの Issue の受け入れ条件は 7 個まで                               | CI（PR が閉じる Issue）         |
-| AT は文書（`.md`）と設定（`.yml`・`.yaml`）を読まない                | `bun run lint:repository`       |
-| テストに `if`、三項演算子、`switch`、ループ、`&&`、`\|\|` を書かない | `bun run lint:repository`       |
-| コメントは続けて 5 行まで                                            | `bun run lint:repository`       |
-| `acceptance/` の補助コードは、シナリオと手順の行数を超えない         | `bun run lint:repository`       |
-| 受け入れ条件と新しい AT は Gherkin で書く                            | CI と `bun run lint:repository` |
+| 決まり                                                                   | 止める場所                            |
+| ------------------------------------------------------------------------ | ------------------------------------- |
+| 1 つの Issue の受け入れ条件は 7 個まで                                   | CI（PR が閉じる Issue）               |
+| AT は文書（`.md`）と設定（`.yml`・`.yaml`）を読まない                    | `bun run lint:repository`             |
+| テストに `if`、三項演算子、`switch`、ループ、`&&`、`\|\|` を書かない     | `bun run lint:repository`             |
+| コメントは続けて 5 行まで                                                | `bun run lint:repository`             |
+| `acceptance/` の補助コードは、シナリオと手順の行数を超えない             | `bun run lint:repository`             |
+| 受け入れ条件と新しい AT は Gherkin で書く                                | CI と `bun run lint:repository`       |
+| 静的解析は警告も失敗にする。ルールと型の設定をゆるめない、例外を足さない | `bun run lint` と `bun run typecheck` |
 
 上限を上げる、対象から外す、例外を足す変更は、オーナーの承認を得てから行う。
 

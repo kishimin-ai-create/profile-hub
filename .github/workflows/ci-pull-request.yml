@@ -112,6 +112,9 @@ jobs:
       - name: Check comments, tests and acceptance support code
         run: bun run lint:repository
 
+      - name: Type check what no application covers
+        run: bun run typecheck:repository
+
       - name: Check the number of acceptance criteria
         run: node packages/config/limits/check-issue-criteria.mjs "$PR_URL"
         env:

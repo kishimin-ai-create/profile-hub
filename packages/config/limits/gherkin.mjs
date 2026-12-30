@@ -40,26 +40,30 @@ export const scenariosIn = (text) => {
   const feature = { name: "", key: undefined };
   const above = { english: undefined };
   const keyOf = (name) => above.english ?? (/^[\x20-\x7e]+$/.test(name) ? name : undefined);
+  const readers = [
+    [featureLine, ([, name]) => Object.assign(feature, { name, key: keyOf(name) })],
+    [
+      scenarioLine,
+      ([, name]) => {
+        const key = keyOf(name);
+        scenarios.push({
+          feature: feature.name,
+          name,
+          key: feature.key && key && `${feature.key} / ${key}`,
+          steps: [...background],
+          examples: [],
+        });
+      },
+    ],
+    [
+      keywords,
+      ([, keyword, step]) => (scenarios.at(-1)?.steps ?? background).push({ keyword, text: step }),
+    ],
+    [/^\s*\|.*$/, ([line]) => scenarios.at(-1)?.examples.push(cells(line))],
+  ];
   for (const line of text.replaceAll("\r", "").split("\n")) {
-    const name = scenarioLine.exec(line)?.[1];
-    const step = keywords.exec(line);
-    if (featureLine.test(line)) {
-      feature.name = featureLine.exec(line)[1];
-      feature.key = keyOf(feature.name);
-    } else if (name) {
-      const key = keyOf(name);
-      scenarios.push({
-        feature: feature.name,
-        name,
-        key: feature.key && key && `${feature.key} / ${key}`,
-        steps: [...background],
-        examples: [],
-      });
-    } else if (step) {
-      (scenarios.at(-1)?.steps ?? background).push({ keyword: step[1], text: step[2] });
-    } else if (/^\s*\|/.test(line)) {
-      scenarios.at(-1)?.examples.push(cells(line));
-    }
+    const [pattern, read] = readers.find(([candidate]) => candidate.test(line)) ?? [];
+    read?.(pattern.exec(line));
     above.english = englishLine.exec(line)?.[1];
   }
   return scenarios;

@@ -10,7 +10,8 @@ export const readTranslations = () =>
   new Map(
     (existsSync(directory) ? readdirSync(directory) : [])
       .filter((name) => /^\d+\.md$/.test(name))
-      .map((name) => [Number.parseInt(name, 10), readFileSync(join(directory, name), "utf8")]),
+      .map((name) => [Number.parseInt(name, 10), readFileSync(join(directory, name), "utf8")])
+      .sort(([one], [other]) => one - other),
   );
 
 export const translatedScenarios = (translations) =>

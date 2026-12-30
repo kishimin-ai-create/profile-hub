@@ -9,9 +9,12 @@ import { join, resolve } from "node:path";
 
 import { chapters, inJapanese, scenesOf, wrap } from "./scenes.mjs";
 import { readTranslations, translatedScenarios } from "./translations.mjs";
+import { introduction } from "./video-words.mjs";
 
 const [, , reportFile, output, ...features] = process.argv;
 const holdSeconds = 1.5;
+const introductionSeconds = 5;
+const encoding = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28"];
 const translated = translatedScenarios(readTranslations());
 const scenes = scenesOf(JSON.parse(readFileSync(reportFile, "utf8")), features).map((scene) =>
   inJapanese(scene, translated),
@@ -37,6 +40,37 @@ const paragraph = (name, lines, { top, height, style }) =>
     writeFileSync(join(output, `${name}-${index}`), line);
     return text(`${name}-${index}`, `${style}:x=40:y=${top + index * height}`);
   });
+
+const [product, ...about] = introduction(scenes);
+ffmpeg(
+  "-f",
+  "lavfi",
+  "-i",
+  [
+    `color=c=0x0b4f8a:s=1920x1080:r=25:d=${introductionSeconds}`,
+    ...paragraph("product", [product], {
+      top: 250,
+      height: 0,
+      style: "fontsize=46:fontcolor=0xcfe6fb",
+    }),
+    ...paragraph(
+      "about",
+      about.slice(0, -1).flatMap((line) => wrap(line, 44).split("\n")),
+      {
+        top: 380,
+        height: 110,
+        style: "fontsize=80:fontcolor=white",
+      },
+    ),
+    ...paragraph("how", wrap(about.at(-1), 90).split("\n"), {
+      top: 860,
+      height: 60,
+      style: "fontsize=38:fontcolor=0xcfe6fb",
+    }),
+  ].join(","),
+  ...encoding,
+  "introduction.mp4",
+);
 
 const places = ["960:0", "0:540", "960:540"];
 
@@ -78,15 +112,18 @@ const durations = scenes.map(({ title, steps, passed, clips }, index) => {
     `[o${clips.length - 1}]`,
     "-t",
     String(duration),
-    ...["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "28", `scene-${index}.mp4`],
+    ...encoding,
+    `scene-${index}.mp4`,
   );
   return duration;
 });
 
 writeFileSync(
   join(output, "scenes"),
-  scenes.map((_, index) => `file scene-${index}.mp4`).join("\n"),
+  ["introduction", ...scenes.map((_, index) => `scene-${index}`)]
+    .map((name) => `file ${name}.mp4`)
+    .join("\n"),
 );
 ffmpeg("-f", "concat", "-i", "scenes", "-c", "copy", "-movflags", "+faststart", "acceptance.mp4");
 writeFileSync(join(output, "scenes.json"), JSON.stringify(scenes));
-writeFileSync(join(output, "chapters.txt"), chapters(scenes, durations));
+writeFileSync(join(output, "chapters.txt"), chapters(scenes, durations, introductionSeconds));

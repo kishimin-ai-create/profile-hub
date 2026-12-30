@@ -1,80 +1,55 @@
-import { parseCriteria, scenariosIn } from "../limits/gherkin.mjs";
+import { parseCriteria } from "../limits/gherkin.mjs";
 import { titleOf } from "./criteria-page.mjs";
 
 // Discord refuses longer messages.
 const maximumLength = 2000;
 
-const cut = (line, limit) => line.match(new RegExp(`.{1,${limit}}`, "gsu")) ?? [""];
-
-/** Splits between lines, and closes and reopens a code block that it splits. */
-export const splitMessage = (text, limit = maximumLength) => {
-  const parts = [];
-  const current = { lines: [], fence: "" };
-  const closing = () => (current.fence === "" ? "" : "\n```");
-  const lengthWith = (line) => [...current.lines, line].join("\n").length + closing().length;
-
-  // A cut line still needs room for the fences around it.
-  const room = text.includes("```") ? limit - 20 : limit;
-
-  for (const line of text.split("\n").flatMap((each) => cut(each, room))) {
-    const isFence = line.startsWith("```");
-    const closes = isFence && current.fence !== "";
-    const length = closes ? [...current.lines, line].join("\n").length : lengthWith(line);
-    if (length > limit && current.lines.length > 0) {
-      parts.push(current.lines.join("\n") + closing());
-      current.lines = current.fence === "" ? [] : [current.fence];
-    }
-    current.lines.push(line);
-    if (isFence) {
-      current.fence = closes ? "" : line;
-    }
-  }
-  return [...parts, current.lines.join("\n")];
+/** One message: as many lines as fit between the head and the foot, then how many are left. */
+const oneMessage = (head, lines, foot, unit) => {
+  const messageWith = (count) => {
+    const left = lines.length - count;
+    const rest = left === 0 ? [] : [`- ほか ${left} ${unit}`];
+    return [...head, ...lines.slice(0, count), ...rest, ...foot].join("\n");
+  };
+  const counts = Array.from({ length: lines.length + 1 }, (_, index) => lines.length - index);
+  return messageWith(counts.find((count) => messageWith(count).length <= maximumLength) ?? 0);
 };
 
-const heading = (kind, { number, title, html_url: url }) =>
-  `**profile-hub ${kind} #${number} ${title}**\n<${url}>`;
-
-/** The names of the scenarios. The page has their steps, which are hard to read in a chat. */
-export const criteriaMessages = (number, translation, page) => {
-  const names = parseCriteria(translation).scenarios.map(({ name }) => `- ${name}`);
-  const title = `**受け入れ条件 #${number} ${titleOf(translation)}**`;
-  return names.length === 0
-    ? []
-    : splitMessage([title, ...names, `くわしく見る: <${page}#issue-${number}>`].join("\n"));
-};
-
-const scenarioText = ({ name, steps, examples }, note = "") =>
-  [
-    `**${name}**${note}`,
-    ...steps.map(({ keyword, text }) => `> ${keyword} ${text}`),
-    ...(examples.length > 1
-      ? [
-          `> 例: ${examples
-            .slice(1)
-            .map((row) => row.join("・"))
-            .join("、")}`,
-        ]
-      : []),
-  ].join("\n");
-
-/** The scenarios of the features of a pull request, in Japanese as far as they are translated. */
-export const featureMessages = (pullRequest, features, translated) =>
-  splitMessage(
+export const criteriaMessage = (translations, page) => {
+  const entries = [...translations.values()].map((text) => ({
+    title: titleOf(text),
+    count: parseCriteria(text).scenarios.length,
+  }));
+  const total = entries.reduce((sum, { count }) => sum + count, 0);
+  return oneMessage(
     [
-      heading("受け入れテスト PR", pullRequest),
-      ...features
-        .flatMap((text) => scenariosIn(text))
-        .map((scenario) =>
-          translated.has(scenario.key)
-            ? scenarioText(translated.get(scenario.key))
-            : scenarioText(scenario, "（日本語訳がありません）"),
-        ),
-    ].join("\n\n"),
+      "**profile-hub 受け入れ条件の資料**",
+      `${entries.length} 件の作業、あわせて ${total} 場面です。くわしい内容は、この 1 ページにまとめてあります。`,
+      page,
+      "",
+    ],
+    entries
+      .filter(({ count }) => count > 0)
+      .map(({ title, count }) => `- ${title}（${count} 場面）`),
+    [],
+    "件",
   );
+};
 
-export const videoMessages = (pullRequest, scenes, where) => {
-  const failed = scenes.filter(({ passed }) => !passed).length;
-  const result = `シナリオ ${scenes.length} 件中 ${failed} 件が失敗`;
-  return splitMessage(`${heading("受け入れテストの動画 PR", pullRequest)}\n${result}\n${where}`);
+const nameOf = ({ title }) => title.split(" / ").slice(1).join(" / ");
+
+/** Everything about the acceptance tests of a pull request, so that one comment is enough. */
+export const reviewMessage = ({ number, html_url: url }, scenes, { page, video }) => {
+  const features = [...new Set(scenes.map(({ feature }) => feature))];
+  const passed = scenes.filter((scene) => scene.passed).length;
+  return oneMessage(
+    [
+      `**profile-hub 受け入れテスト: ${features.join("、")}**`,
+      `3 つのブラウザで動かした結果: 成功 ${passed} ・ 失敗 ${scenes.length - passed}`,
+      "",
+    ],
+    scenes.map((scene) => `- ${scene.passed ? "成功" : "失敗"}: ${nameOf(scene)}`),
+    ["", `動画: ${video}`, `資料: <${page}>`, `変更 #${number}: <${url}>`],
+    "場面",
+  );
 };

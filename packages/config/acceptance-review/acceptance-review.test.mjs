@@ -54,7 +54,10 @@ describe("messages for people", () => {
   });
 
   it("keeps one message within what Discord accepts, and says what it left out", () => {
-    const many = Array.from({ length: 300 }, (_, index) => ({ ...scenes[0], title: `a / 場面${index}` }));
+    const many = Array.from({ length: 300 }, (_, index) => ({
+      ...scenes[0],
+      title: `a / 場面${index}`,
+    }));
     const message = reviewMessage(pullRequest, many, { page, video: "https://youtu.be/x" });
     assert.ok(message.length <= 2000);
     assert.match(message, /ほか \d+ 場面/);
@@ -90,6 +93,38 @@ describe("words of the video", () => {
     assert.match(lines, /2 場面/);
   });
 });
+
+const run = (projectName, status, path) => ({
+  projectName,
+  results: [
+    {
+      status,
+      duration: 1000,
+      steps: [{ title: "前提 a" }, { title: "ならば b" }],
+      attachments: [{ name: "trace" }, { name: "video", path }],
+    },
+  ],
+});
+const spec = (title, tests) => ({ title, file: "features/home.feature.spec.js", tests });
+const report = {
+  suites: [
+    {
+      title: "features/home.feature.spec.js",
+      file: "features/home.feature.spec.js",
+      suites: [
+        {
+          title: "ホーム",
+          specs: [
+            // Playwright lists a scenario once for every browser.
+            spec("開く", [run("chromium", "passed", "c.webm")]),
+            spec("開く", [run("webkit", "passed", "w.webm")]),
+          ],
+          suites: [{ title: "例", specs: [spec("#1", [run("chromium", "failed", "1.webm")])] }],
+        },
+      ],
+    },
+  ],
+};
 
 describe("scenes in Japanese", () => {
   const scene = (title) => ({ title, steps: ["When opened"], passed: true, clips: [] });

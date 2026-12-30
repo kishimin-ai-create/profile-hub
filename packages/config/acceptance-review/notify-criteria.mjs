@@ -1,13 +1,6 @@
-/** notify-criteria.mjs <issue number> ...: sends the Japanese criteria of the issues. */
+/** notify-criteria.mjs: sends one message about the Japanese criteria of the repository. */
 import { sendToDiscord } from "./discord.mjs";
-import { criteriaMessages } from "./messages.mjs";
+import { criteriaMessage } from "./messages.mjs";
 import { readTranslations } from "./translations.mjs";
 
-const translations = readTranslations();
-const messages = process.argv
-  .slice(2)
-  .map(Number)
-  .filter((number) => translations.has(number))
-  .flatMap((number) => criteriaMessages(number, translations.get(number), process.env.PAGE_URL));
-
-await sendToDiscord(messages);
+await sendToDiscord(criteriaMessage(readTranslations(), process.env.PAGE_URL));

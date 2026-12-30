@@ -2,6 +2,16 @@ import { parseCriteria } from "../limits/gherkin.mjs";
 
 export { parseCriteria };
 
+// The repository is public, so what a stranger writes must not appear as the owner's criteria.
+// Actions sees a member whose membership is private as a contributor.
+const trusted = ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR"];
+
+export const trustedIssues = (issues, translations) =>
+  issues.filter(
+    ({ number, pull_request: pullRequest, author_association: association }) =>
+      !pullRequest && (trusted.includes(association) || translations.has(number)),
+  );
+
 export const titleOf = (text) => /^# (.+)$/m.exec(text)?.[1];
 
 const escape = (text) =>

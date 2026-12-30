@@ -11,7 +11,7 @@
     "lint:repository": "eslint --no-inline-config . && node packages/config/limits/check-acceptance-size.mjs",
     "test": "bun run --filter '*' test",
     "test:acceptance": "bun test ./acceptance",
-    "test:scenarios": "bddgen --config acceptance/playwright.config.ts && playwright test --config acceptance/playwright.config.ts",
+    "test:scenarios": "bddgen --config playwright.acceptance.config.mts && playwright test --config playwright.acceptance.config.mts",
     "build": "bun run --filter '*' build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

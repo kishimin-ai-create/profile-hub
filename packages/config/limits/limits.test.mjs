@@ -4,8 +4,7 @@ import { describe, it } from "node:test";
 import { acceptanceProblems } from "./acceptance-size.mjs";
 import { countCriteria, criteriaProblems } from "./issue-criteria.mjs";
 
-const scenario = (index) =>
-  `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
+const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
 const issue = (count, number = 1) => ({
   number,
   body: [
@@ -53,10 +52,7 @@ describe("acceptance criteria of an issue", () => {
   });
 
   it("accepts an issue without behaviour to accept", () => {
-    assert.deepEqual(
-      criteriaProblems([{ number: 6, body: "## Engineering checks\n- [ ] a" }]),
-      [],
-    );
+    assert.deepEqual(criteriaProblems([{ number: 6, body: "## Engineering checks\n- [ ] a" }]), []);
   });
 });
 

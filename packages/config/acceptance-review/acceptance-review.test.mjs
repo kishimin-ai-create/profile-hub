@@ -25,7 +25,10 @@ describe("splitting a message", () => {
   });
 
   it("closes and reopens a code block that it splits", () => {
-    const parts = splitMessage(["```gherkin", "a".repeat(20), "b".repeat(20), "```"].join("\n"), 45);
+    const parts = splitMessage(
+      ["```gherkin", "a".repeat(20), "b".repeat(20), "```"].join("\n"),
+      45,
+    );
     assert.equal(parts.length, 2);
     parts.forEach((part) => assert.match(part, /^```gherkin\n[^`]+\n```$/));
   });
@@ -71,7 +74,8 @@ const run = (projectName, status, path) => ({
     {
       status,
       duration: 1000,
-      steps: [{ title: "前提 a" }, { title: "ならば b" }],
+      // playwright-bdd joins a Japanese keyword and its step without a space.
+      steps: [{ title: "前提a" }, { title: "ならば b" }],
       attachments: [{ name: "trace" }, { name: "video", path }],
     },
   ],
@@ -86,7 +90,9 @@ const report = {
         {
           title: "ホーム",
           specs: [
-            spec("開く", [run("chromium", "passed", "c.webm"), run("webkit", "passed", "w.webm")]),
+            // Playwright lists a scenario once for every browser.
+            spec("開く", [run("chromium", "passed", "c.webm")]),
+            spec("開く", [run("webkit", "passed", "w.webm")]),
           ],
           suites: [{ title: "例", specs: [spec("#1", [run("chromium", "failed", "1.webm")])] }],
         },

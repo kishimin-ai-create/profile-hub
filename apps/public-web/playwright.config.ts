@@ -13,7 +13,6 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
-    video: "on",
   },
   projects: [
     {

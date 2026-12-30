@@ -23,6 +23,8 @@ storybook-static/
 # playwright
 playwright-report/
 test-results/
+.features-gen/
+/acceptance-video/
 
 # VRT
 .reg/

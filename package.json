@@ -11,12 +11,15 @@
     "lint:repository": "eslint --no-inline-config . && node packages/config/limits/check-acceptance-size.mjs",
     "test": "bun run --filter '*' test",
     "test:acceptance": "bun test ./acceptance",
+    "test:scenarios": "bddgen --config acceptance/playwright.config.ts && playwright test --config acceptance/playwright.config.ts",
     "build": "bun run --filter '*' build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
     "eslint": "9.39.5",
+    "playwright-bdd": "^10.0.0",
     "prettier": "^3.8.3"
   }
 }

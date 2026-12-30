@@ -54,8 +54,9 @@ describe("logic in tests", () => {
     });
   });
 
-  it("covers browser specs and acceptance tests", async () => {
+  it("covers browser specs, acceptance tests and their steps", async () => {
     assert.deepEqual(await ruleIdsFor(logic.if, "e2e/a.spec.ts"), ["no-restricted-syntax"]);
+    assert.deepEqual(await ruleIdsFor(logic.if, "acceptance/steps/a.ts"), ["no-restricted-syntax"]);
     assert.deepEqual(await ruleIdsFor(logic.if, "acceptance/a.medium.test.ts"), [
       "no-restricted-syntax",
     ]);

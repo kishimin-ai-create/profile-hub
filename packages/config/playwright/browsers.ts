@@ -1,5 +1,13 @@
 /** What this needs of Playwright's `devices`, which each application brings itself. */
-type Devices<Device> = Record<string, Device>;
+type Devices<Device> = Record<
+  | "Desktop Chrome"
+  | "Desktop Edge"
+  | "Desktop Firefox"
+  | "Desktop Safari"
+  | "Pixel 7"
+  | "iPhone 15",
+  Device
+>;
 
 /**
  * The six browsers profile-hub supports, the same as Zipnami's. Every Playwright configuration

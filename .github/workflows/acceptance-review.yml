@@ -37,14 +37,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The features of this pull request, or all of them if it changes a site without one.
+      # The features of this pull request, or all of them if it changes what they run on.
       - name: Choose the features to show
         id: choose
         run: |
           gh pr diff "$NUMBER" --name-only > changed.txt
           own=$(grep -E '^acceptance/features/.+\.feature$' changed.txt | while read -r file; do [ -f "$file" ] && echo "$file"; done || true)
           show=$own
-          if [ -z "$show" ] && grep -qE '^(acceptance/steps|apps/(public|admin)-web/(src|public))/' changed.txt; then
+          if [ -z "$show" ] && grep -qE '^(acceptance/steps|apps|packages/(types|ui|utils))/' changed.txt; then
             show=$(git ls-files 'acceptance/features/*.feature')
           fi
           rm changed.txt

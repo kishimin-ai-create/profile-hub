@@ -54,6 +54,16 @@ describe("messages for people", () => {
     assert.match(message, /pull\/9/);
   });
 
+  it("shortens the names of the features when they alone would fill the message", () => {
+    const long = Array.from({ length: 9 }, (_, index) => ({
+      ...scenes[0],
+      feature: `${index}${"あ".repeat(300)}`,
+    }));
+    const message = reviewMessage(pullRequest, long, { page, video: "https://youtu.be/x" });
+    assert.ok(message.length <= 2000);
+    assert.match(message, /https:\/\/youtu\.be\/x/);
+  });
+
   it("keeps one message within what Discord accepts, and says what it left out", () => {
     const many = Array.from({ length: 300 }, (_, index) => ({
       ...scenes[0],

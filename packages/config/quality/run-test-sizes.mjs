@@ -7,7 +7,13 @@ import { scenariosIn } from "../limits/gherkin.mjs";
 import { countIn, sizesTable } from "./test-sizes.mjs";
 
 const root = join(import.meta.dirname, "../../..");
-const workspaces = ["apps/api", "apps/public-web", "apps/admin-web", "packages/config"];
+const workspaces = [
+  "apps/api",
+  "apps/public-web",
+  "apps/admin-web",
+  "packages/config",
+  "packages/utils",
+];
 
 const measure = (workspace, size) => {
   const start = performance.now();

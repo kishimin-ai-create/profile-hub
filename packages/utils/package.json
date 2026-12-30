@@ -11,10 +11,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "echo \"linted by its consumers\"",
-    "test": "echo \"no tests\"",
-    "test:small": "echo \"no small tests\"",
-    "test:medium": "echo \"no medium tests\"",
-    "test:large": "echo \"no large tests\"",
+    "test": "bun test --pass-with-no-tests",
+    "test:small": "bun test --pass-with-no-tests small.test",
+    "test:medium": "bun test --pass-with-no-tests medium.test",
+    "test:large": "bun test --pass-with-no-tests large.test",
     "build": "echo \"consumed as TypeScript source\""
   },
   "dependencies": {
@@ -23,6 +23,8 @@
   "devDependencies": {
     "@profile-hub/config": "workspace:*",
     "@stryker-mutator/core": "^10.3.0",
+    "@types/bun": "^1.4.1",
+    "fast-check": "^5.0.1",
     "typescript": "^5.9.3"
   }
 }

@@ -44,6 +44,7 @@
         "@vitejs/plugin-react": "5.1.3",
         "@vitest/coverage-v8": "^4.1.10",
         "eslint": "9.39.5",
+        "fast-check": "^5.0.1",
         "jsdom": "^29.1.1",
         "markuplint": "^4.18.3",
         "msw": "^2.14.6",
@@ -81,6 +82,7 @@
         "@eslint/js": "^10.0.1",
         "@hono/zod-openapi": "^1.4.0",
         "@js-temporal/polyfill": "^0.5.1",
+        "@profile-hub/config": "workspace:*",
         "@stryker-mutator/core": "^10.3.0",
         "@stylistic/eslint-plugin": "^5.10.0",
         "@types/bun": "^1.4.1",
@@ -95,6 +97,7 @@
         "eslint-plugin-security": "^4.0.0",
         "eslint-plugin-simple-import-sort": "^13.0.0",
         "eslint-plugin-unused-imports": "^4.4.1",
+        "fast-check": "^5.0.1",
         "globals": "^17.6.0",
         "jiti": "^2.7.0",
         "prettier": "^3.8.3",
@@ -133,6 +136,7 @@
         "@vitejs/plugin-react": "5.1.3",
         "@vitest/coverage-v8": "^4.1.10",
         "eslint": "9.39.5",
+        "fast-check": "^5.0.1",
         "jsdom": "^29.1.1",
         "markuplint": "^4.18.3",
         "msw": "^2.14.6",
@@ -173,6 +177,7 @@
       },
       "devDependencies": {
         "@stryker-mutator/core": "^10.3.0",
+        "fast-check": "^5.0.1",
       },
       "peerDependencies": {
         "eslint": "^9.39.5",
@@ -205,6 +210,8 @@
       "devDependencies": {
         "@profile-hub/config": "workspace:*",
         "@stryker-mutator/core": "^10.3.0",
+        "@types/bun": "^1.4.1",
+        "fast-check": "^5.0.1",
         "typescript": "^5.9.3",
       },
     },
@@ -1467,6 +1474,8 @@
 
     "extract-zip": ["extract-zip@2.0.1", "", { "dependencies": { "debug": "^4.1.1", "get-stream": "^5.1.0", "yauzl": "^2.10.0" }, "optionalDependencies": { "@types/yauzl": "^2.9.1" }, "bin": { "extract-zip": "cli.js" } }, "sha512-GDhU9ntwuKyGXdZBUgTIe+vXnWj0fppUEtMDL0+idd5Sta8TGpHssn/eusA9mrPr9qNDym6SxAYZjNvCn/9RBg=="],
 
+    "fast-check": ["fast-check@5.0.1", "", { "dependencies": { "pure-rand": "^8.0.0" } }, "sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA=="],
+
     "fast-deep-equal": ["fast-deep-equal@3.1.3", "", {}, "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q=="],
 
     "fast-glob": ["fast-glob@3.3.3", "", { "dependencies": { "@nodelib/fs.stat": "^2.0.2", "@nodelib/fs.walk": "^1.2.3", "glob-parent": "^5.1.2", "merge2": "^1.3.0", "micromatch": "^4.0.8" } }, "sha512-7MptL8U0cqcFdzIzwOTHoilX9x5BrNqye7Z/LuC7kCMRio1EMSyqRK3BEAUD7sXRq4iT4AzTVuZdhgQ2TCvYLg=="],
@@ -2142,6 +2151,8 @@
     "punycode.js": ["punycode.js@2.3.1", "", {}, "sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA=="],
 
     "puppeteer-core": ["puppeteer-core@9.1.1", "", { "dependencies": { "debug": "^4.1.0", "devtools-protocol": "0.0.869402", "extract-zip": "^2.0.0", "https-proxy-agent": "^5.0.0", "node-fetch": "^2.6.1", "pkg-dir": "^4.2.0", "progress": "^2.0.1", "proxy-from-env": "^1.1.0", "rimraf": "^3.0.2", "tar-fs": "^2.0.0", "unbzip2-stream": "^1.3.3", "ws": "^7.2.3" } }, "sha512-zbedbitVIGhmgz0nt7eIdLsnaoVZSlNJfBivqm2w67T8LR2bU1dvnruDZ8nQO0zn++Iet7zHbAOdnuS5+H2E7A=="],
+
+    "pure-rand": ["pure-rand@8.4.2", "", {}, "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng=="],
 
     "qified": ["qified@0.10.1", "", { "dependencies": { "hookified": "^2.1.1" } }, "sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA=="],
 

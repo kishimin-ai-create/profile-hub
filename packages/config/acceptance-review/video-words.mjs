@@ -5,7 +5,7 @@ const featuresOf = (scenes) => [...new Set(scenes.map(({ feature }) => feature))
 
 // YouTube refuses angle brackets, and titles longer than 100 characters.
 const clean = (text) => text.replaceAll(/[<>]/g, "");
-const cut = (text, length) => [...text].slice(0, length).join("");
+export const cut = (text, length) => [...text].slice(0, length).join("");
 
 export const videoTitle = (scenes) => {
   const end = `｜個人サイト profile-hub の動作確認（${browsersOf(scenes).length}つのブラウザで${scenes.length}場面）`;

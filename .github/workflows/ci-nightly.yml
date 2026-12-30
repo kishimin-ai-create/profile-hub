@@ -14,6 +14,9 @@ concurrency:
 
 env:
   BUN_VERSION: "1.3.13"
+  # Other inputs every night, and more of them. The seed is the number of the run.
+  PROPERTY_SEED: ${{ github.run_number }}
+  PROPERTY_RUNS: "2000"
 
 jobs:
   full-tests:
@@ -78,6 +81,29 @@ jobs:
           path: apps/${{ matrix.workspace }}/coverage
           if-no-files-found: ignore
           retention-days: 30
+
+  packages:
+    name: All tests (packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run the tests
+        run: bun run --filter './packages/*' test
 
   browser:
     name: Build, E2E and VRT (${{ matrix.workspace }})

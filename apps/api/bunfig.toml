@@ -1,4 +1,5 @@
 [test]
+preload = ["@profile-hub/config/property"]
 # Enforce test file naming convention: *.small.test.ts / *.medium.test.ts / *.large.test.ts
 # Plain *.test.ts or *.spec.ts files are intentionally excluded.
 include = [

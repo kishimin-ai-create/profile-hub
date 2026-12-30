@@ -17,14 +17,14 @@ const source = [
   /^apps\/[^/]+\/src\/.+\.tsx?$/,
   /^apps\/api\/drizzle\.config\.factory\.ts$/,
   /^packages\/(?!config\/)[^/]+\/src\/.+\.tsx?$/,
-  /^packages\/config\/(acceptance-review|limits|quality|eslint\/rules)\/.+\.mjs$/,
+  /^packages\/config\/(acceptance-review|limits|property|quality|eslint\/rules)\/.+\.mjs$/,
 ];
 const notSource = [
   /\.(test|spec|stories|d)\.[cm]?[jt]sx?$/,
   /\/src\/(gen|models|tests|api\/endpoints)\//,
   /\/src\/main\.tsx$/,
   // These only read files, start programs or send requests, around code that has tests.
-  /\/config\/[^/]+\/((build|check|make|notify|record|run|upload)-[^/]+|discord|repository)\.mjs$/,
+  /\/config\/[^/]+\/((build|check|make|notify|record|run|upload)-[^/]+|discord|repository|setup)\.mjs$/,
 ];
 const isSource = (path) =>
   source.some((pattern) => pattern.test(path)) && !notSource.some((pattern) => pattern.test(path));

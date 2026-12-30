@@ -12,6 +12,11 @@ const logicInTests = [
     selector: "LogicalExpression[operator=/^(&&|\\|\\|)$/]",
     message: "A test has no && or ||. Assert each value on its own.",
   },
+  {
+    selector:
+      "ExpressionStatement > CallExpression[callee.object.name='fc'][callee.property.name='assert']",
+    message: "Await fc.assert. Otherwise the test passes even when the property is wrong.",
+  },
 ];
 
 const documentsAndSettings = [

@@ -45,9 +45,9 @@ request closes.
 
 ## Screenshots of the stories
 
-`bun run vrt:capture` in a frontend takes a picture of every story in `storybook-static`, with
-`playwright/capture.config.ts`. A story that fails to render stops it, so an error page never
-becomes the picture that reg-suit compares with.
+`bun run vrt:capture` in a frontend stores a picture of every story of `storybook-static` in
+`__screenshots__`, with `playwright/capture.config.ts`. It fails when a story does not render, so
+that an error page is never taken for the story.
 
 ## Architectural boundaries
 

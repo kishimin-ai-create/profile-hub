@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const application = process.cwd();
 const baseURL = "http://localhost:6006";
 
-/** Takes the screenshots that reg-suit compares. Runs in the directory of an application. */
+/** Takes a picture of every story. Runs in the directory of an application. */
 export default defineConfig({
   testDir: import.meta.dirname,
   testMatch: "stories.capture.ts",

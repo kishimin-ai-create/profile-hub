@@ -65,6 +65,13 @@ describe("messages for people", () => {
     assert.match(message, /https:\/\/youtu\.be\/x/);
   });
 
+  it("asks for an answer until the pull request is merged", () => {
+    const messageWith = (options) =>
+      reviewMessage(pullRequest, scenes, { page, video: "x", ...options });
+    assert.match(messageWith({ waits: true }), /recording: ok[\s\S]*recording: changes/);
+    assert.doesNotMatch(messageWith({}), /recording:/);
+  });
+
   it("keeps one message within what Discord accepts, and says what it left out", () => {
     const many = Array.from({ length: 300 }, (_, index) => ({
       ...scenes[0],

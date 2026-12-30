@@ -21,6 +21,10 @@ const video = join(directory, "acceptance.mp4");
 const file = !address && fits(video) ? video : undefined;
 const where =
   address || (file ? "このコメントに付けました（マージすると YouTube に公開されます）" : run);
-const message = reviewMessage(pullRequest, scenes, { page: PAGE_URL, video: where });
+const message = reviewMessage(pullRequest, scenes, {
+  page: PAGE_URL,
+  video: where,
+  waits: !address,
+});
 
 console.log((await sendToDiscord(message, { file, messageId })) ?? "");

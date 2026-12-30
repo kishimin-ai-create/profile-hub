@@ -32,6 +32,8 @@ export const repositoryConfig = [
     ignores: [
       "**/dist/**",
       "**/coverage/**",
+      "**/.stryker-tmp/**",
+      "**/reports/**",
       "**/storybook-static/**",
       "**/playwright-report/**",
       "**/test-results/**",

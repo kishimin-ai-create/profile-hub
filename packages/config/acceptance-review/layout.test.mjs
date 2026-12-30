@@ -16,7 +16,8 @@ describe("where the browsers are in the picture", () => {
 
   it("keeps everything inside the picture", () => {
     areas.forEach(({ x, y, width, height }) => {
-      assert.ok(x >= 0 && y >= 0);
+      assert.ok(x >= 0);
+      assert.ok(y >= 0);
       assert.ok(x + width <= 1920);
       assert.ok(y + height <= 1080);
     });

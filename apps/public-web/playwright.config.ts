@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { supportedBrowsers } from "@profile-hub/config/playwright";
 
 const localFrontendUrl = process.env.LOCAL_FRONTEND_URL ?? "http://localhost:3000";
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? localFrontendUrl;
@@ -14,16 +15,7 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-    },
-  ],
+  projects: supportedBrowsers(devices),
   webServer:
     process.env.PLAYWRIGHT_BASE_URL === undefined
       ? {

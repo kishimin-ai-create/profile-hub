@@ -6,6 +6,7 @@ const specsIn = (suite, titles) => [
 const sceneOf = ({ title, tests }) => {
   const runs = tests.map(({ projectName, results }) => ({ projectName, ...results.at(-1) }));
   return {
+    feature: title.split(" / ")[0],
     title,
     steps: (runs[0].steps ?? []).map((step) => step.title),
     passed: runs.every(({ status }) => status === "passed"),
@@ -50,6 +51,7 @@ export const inJapanese = (scene, translated) => {
     ? scene
     : {
         ...scene,
+        feature: scenario.feature,
         title: `${scenario.feature} / ${scenario.name}${example ? `（${example}）` : ""}`,
         steps: scenario.steps.map(
           ({ keyword, text }) => `${keyword} ${withValues(text, scenario.examples, example)}`,
@@ -60,13 +62,15 @@ export const inJapanese = (scene, translated) => {
 const clock = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export const chapters = (scenes, durations) =>
-  scenes
-    .map(({ title }, index) => {
-      const start = durations.slice(0, index).reduce((sum, duration) => sum + duration, 0);
-      return `${clock(start)} ${title}`;
-    })
-    .join("\n");
+/** Where each scene starts, after an introduction of the given length. */
+export const chapters = (scenes, durations, introductionSeconds) =>
+  [
+    "0:00 この動画について",
+    ...scenes.map(({ title }, index) => {
+      const before = durations.slice(0, index).reduce((sum, duration) => sum + duration, 0);
+      return `${clock(introductionSeconds + before)} ${title}`;
+    }),
+  ].join("\n");
 
 const widthOf = (character) => (character.codePointAt(0) <= 0xff ? 1 : 2);
 

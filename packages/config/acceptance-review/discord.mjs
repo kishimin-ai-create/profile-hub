@@ -5,25 +5,31 @@ const maximumFileBytes = 10 * 1024 * 1024;
 
 export const fits = (file) => statSync(file).size <= maximumFileBytes;
 
-/** Sends the messages in order. The file goes with the last one. */
-export const sendToDiscord = async (messages, file) => {
+/** Sends a message, or replaces the one with the given ID. Returns the ID of the message. */
+export const sendToDiscord = async (content, { file, messageId } = {}) => {
   const webhook = process.env.ACCEPTANCE_DISCORD_WEBHOOK_URL;
   if (!webhook) {
-    console.log("::warning::ACCEPTANCE_DISCORD_WEBHOOK_URL is not set, so nobody was notified.");
-    return;
+    console.error("::warning::ACCEPTANCE_DISCORD_WEBHOOK_URL is not set, so nobody was notified.");
+    return undefined;
   }
-  for (const [index, content] of messages.entries()) {
+  const send = async (id) => {
     const body = new FormData();
     // Text from GitHub must not be able to mention anyone.
-    body.set("payload_json", JSON.stringify({ content, allowed_mentions: { parse: [] } }));
-    if (file && index === messages.length - 1) {
+    const payload = { content, allowed_mentions: { parse: [] }, attachments: [] };
+    if (file) {
+      payload.attachments.push({ id: 0, filename: "acceptance.mp4" });
       body.set("files[0]", new Blob([readFileSync(file)], { type: "video/mp4" }), "acceptance.mp4");
     }
-    const { ok, status } = await fetch(webhook, { method: "POST", body });
-    if (!ok) {
-      throw new Error(`Discord answered ${status}.`);
-    }
-    // A webhook accepts five messages in two seconds.
-    await new Promise((done) => setTimeout(done, 500));
+    body.set("payload_json", JSON.stringify(payload));
+    const url = id ? `${webhook}/messages/${id}` : `${webhook}?wait=true`;
+    return fetch(url, { method: id ? "PATCH" : "POST", body });
+  };
+
+  const replaced = messageId ? await send(messageId) : undefined;
+  // Someone may have deleted the message, and then a new one takes its place.
+  const response = replaced && replaced.status !== 404 ? replaced : await send();
+  if (!response.ok) {
+    throw new Error(`Discord answered ${response.status}.`);
   }
+  return (await response.json()).id;
 };

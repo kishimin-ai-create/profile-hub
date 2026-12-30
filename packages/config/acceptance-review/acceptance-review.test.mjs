@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { criteriaMessages, featureMessages, splitMessage, videoMessages } from "./messages.mjs";
+import { criteriaMessage, reviewMessage } from "./messages.mjs";
+import { introduction, videoDescription, videoTitle } from "./video-words.mjs";
 import { chapters, inJapanese, scenesOf, wrap } from "./scenes.mjs";
 import { translatedScenarios } from "./translations.mjs";
 
@@ -22,64 +23,76 @@ const translation = [
 const translated = translatedScenarios(new Map([[7, translation]]));
 const pullRequest = { number: 9, title: "Add home", html_url: "https://github.com/o/r/pull/9" };
 
-describe("splitting a message", () => {
-  it("keeps a short message whole", () => {
-    assert.deepEqual(splitMessage("a\nb", 10), ["a\nb"]);
-  });
+const page = "https://o.github.io/r/";
+const clips = ["Google Chrome", "Firefox"].map((browser) => ({ browser, path: "a.webm" }));
+const scenes = [
+  { feature: "最初のページを作る", title: "最初のページを作る / 開く", passed: true, clips },
+  { feature: "最初のページを作る", title: "最初のページを作る / 戻る", passed: false, clips },
+];
 
-  it("splits between lines, within the limit, and loses nothing", () => {
-    const text = Array.from({ length: 50 }, (_, index) => `line ${index}`).join("\n");
-    const parts = splitMessage(text, 60);
-    assert.ok(parts.every((part) => part.length <= 60));
-    assert.equal(parts.join("\n"), text);
-  });
-
-  it("closes and reopens a code block that it splits", () => {
-    const parts = splitMessage(
-      ["```gherkin", "a".repeat(20), "b".repeat(20), "```"].join("\n"),
-      45,
+describe("messages for people", () => {
+  it("puts all criteria into one message with a link to the document", () => {
+    const message = criteriaMessage(
+      new Map([
+        [7, translation],
+        [8, translation.replace("最初のページを作る", "次のページを作る")],
+        [9, "# 文書を書く\n## Engineering checks\n- [ ] a"],
+      ]),
+      page,
     );
-    assert.equal(parts.length, 2);
-    parts.forEach((part) => assert.match(part, /^```gherkin\n[^`]+\n```$/));
+    assert.match(message, /3 件.*2 場面/);
+    assert.match(message, /https:\/\/o\.github\.io\/r\//);
+    assert.match(message, /最初のページを作る（1 場面）[\s\S]*次のページを作る（1 場面）/);
   });
 
-  it("cuts a line that is longer than a message", () => {
-    const parts = splitMessage("x".repeat(25), 10);
-    assert.deepEqual(parts, ["x".repeat(10), "x".repeat(10), "x".repeat(5)]);
+  it("puts the whole review of a pull request into one message", () => {
+    const message = reviewMessage(pullRequest, scenes, { page, video: "https://youtu.be/x" });
+    assert.match(message, /最初のページを作る/);
+    assert.match(message, /Google Chrome・Firefox[\s\S]*成功 1 ・ 失敗 1/);
+    assert.match(message, /成功: 開く[\s\S]*失敗: 戻る/);
+    assert.match(message, /https:\/\/youtu\.be\/x/);
+    assert.match(message, /pull\/9/);
+  });
+
+  it("keeps one message within what Discord accepts, and says what it left out", () => {
+    const many = Array.from({ length: 300 }, (_, index) => ({
+      ...scenes[0],
+      title: `a / 場面${index}`,
+    }));
+    const message = reviewMessage(pullRequest, many, { page, video: "https://youtu.be/x" });
+    assert.ok(message.length <= 2000);
+    assert.match(message, /ほか \d+ 場面/);
+    assert.match(message, /https:\/\/youtu\.be\/x/);
   });
 });
 
-describe("messages for people", () => {
-  it("sends the title and the names of the scenarios, with a link to their place", () => {
-    const [message] = criteriaMessages(7, translation, "https://o.github.io/r/");
-    assert.match(message, /#7 最初のページを作る/);
-    assert.match(message, /^- 開く$/m);
-    assert.match(message, /https:\/\/o\.github\.io\/r\/#issue-7/);
-    assert.doesNotMatch(message, /Home|Open|Notes/);
+describe("words of the video", () => {
+  it("says in the title what the video shows", () => {
+    const title = videoTitle(scenes);
+    assert.match(title, /最初のページを作る/);
+    assert.match(title, /profile-hub/);
+    assert.match(title, /2つのブラウザ/);
   });
 
-  it("sends nothing for an issue without scenarios", () => {
-    assert.deepEqual(criteriaMessages(7, "# 題\n## Engineering checks\n- [ ] a", ""), []);
+  it("keeps the title within what YouTube accepts", () => {
+    const long = [{ ...scenes[0], feature: "長".repeat(200) }];
+    assert.ok([...videoTitle(long)].length <= 100);
+    assert.doesNotMatch(videoTitle([{ ...scenes[0], feature: "<b>" }]), /[<>]/);
   });
 
-  it("sends the scenarios of a pull request in Japanese", () => {
-    const feature = "Feature: Home\n  Scenario: Open\n    When opened\n";
-    const text = featureMessages(pullRequest, [feature], translated).join("\n");
-    assert.match(text, /#9 Add home[\s\S]*\*\*開く\*\*[\s\S]*もし 開く[\s\S]*ならば 見える/);
-    assert.doesNotMatch(text, /opened/);
+  it("explains the video, its scenes and where they come from", () => {
+    const description = videoDescription(pullRequest, scenes, "0:04 開く");
+    assert.match(description, /個人サイト/);
+    assert.match(description, /0:04 開く/);
+    assert.match(description, /pull\/9/);
   });
 
-  it("sends a scenario without a translation in English, and says so", () => {
-    const feature = "Feature: Home\n  Scenario: Close\n    When closed\n";
-    const text = featureMessages(pullRequest, [feature], translated).join("\n");
-    assert.match(text, /Close.*日本語訳がありません[\s\S]*When closed/);
-  });
-
-  it("says whether the scenarios passed, and where the video is", () => {
-    const scenes = [{ passed: true }, { passed: false }];
-    const [message] = videoMessages(pullRequest, scenes, "https://youtu.be/x");
-    assert.match(message, /2 .*1 .*失敗/);
-    assert.match(message, /https:\/\/youtu\.be\/x/);
+  it("opens the video with what it is about", () => {
+    const lines = introduction(scenes).join("\n");
+    assert.match(lines, /profile-hub/);
+    assert.match(lines, /最初のページを作る/);
+    assert.match(lines, /2 場面/);
+    assert.match(lines, /Google Chrome・Firefox/);
   });
 });
 
@@ -121,6 +134,7 @@ describe("scenes in Japanese", () => {
   it("shows the Japanese name and steps of a scenario", () => {
     const shown = inJapanese(scene("Home / Open"), translated);
     assert.equal(shown.title, "最初のページ / 開く");
+    assert.equal(shown.feature, "最初のページ");
     assert.deepEqual(shown.steps, ["もし 開く", "ならば 見える"]);
   });
 
@@ -161,6 +175,7 @@ describe("scenes in Japanese", () => {
 describe("scenes of the video", () => {
   it("puts the browsers of one scenario into one scene", () => {
     assert.deepEqual(scenesOf(report)[0], {
+      feature: "ホーム",
       title: "ホーム / 開く",
       steps: ["前提 a", "ならば b"],
       passed: true,
@@ -183,8 +198,8 @@ describe("scenes of the video", () => {
   });
 
   it("lists when each scene starts", () => {
-    const scenes = [{ title: "a" }, { title: "b" }, { title: "c" }];
-    assert.equal(chapters(scenes, [62, 5, 3]), "0:00 a\n1:02 b\n1:07 c");
+    const titled = [{ title: "a" }, { title: "b" }, { title: "c" }];
+    assert.equal(chapters(titled, [62, 5, 3], 4), "0:00 この動画について\n0:04 a\n1:06 b\n1:11 c");
   });
 
   it("wraps by width, where a Japanese character is twice as wide", () => {

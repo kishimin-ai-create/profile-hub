@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { videoDescription, videoTitle } from "./video-words.mjs";
+
 const directory = process.argv[2];
 const { pull_request: pullRequest } = JSON.parse(
   readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
@@ -31,14 +33,10 @@ const token = await request("Signing in to YouTube", "https://oauth2.googleapis.
 });
 const { access_token: accessToken } = await token.json();
 
-// YouTube refuses angle brackets, and titles longer than 100 characters.
-const clean = (text) => text.replaceAll(/[<>]/g, "");
-const title = [...clean(`profile-hub 受け入れテスト #${pullRequest.number} ${pullRequest.title}`)]
-  .slice(0, 100)
-  .join("");
-const description = clean(
-  `${pullRequest.html_url}\n\n${readFileSync(join(directory, "chapters.txt"), "utf8")}`,
-).slice(0, 1500);
+const scenes = JSON.parse(readFileSync(join(directory, "scenes.json"), "utf8"));
+const chapterList = readFileSync(join(directory, "chapters.txt"), "utf8");
+const title = videoTitle(scenes);
+const description = videoDescription(pullRequest, scenes, chapterList);
 
 const start = await request(
   "Starting the upload",
@@ -51,7 +49,7 @@ const start = await request(
       "X-Upload-Content-Type": "video/mp4",
     },
     body: JSON.stringify({
-      snippet: { title, description, categoryId: "28" },
+      snippet: { title, description, categoryId: "28", defaultLanguage: "ja" },
       status: { privacyStatus: "public", selfDeclaredMadeForKids: false },
     }),
   },

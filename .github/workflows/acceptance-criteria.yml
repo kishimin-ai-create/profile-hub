@@ -9,7 +9,7 @@ on:
       - "docs/acceptance-criteria/**"
       - "packages/config/acceptance-review/**"
       - "packages/config/limits/**"
-  # Rebuilds the page, and sends the criteria of every open issue.
+  # Rebuilds the page, and sends the message about it.
   workflow_dispatch:
 
 permissions:
@@ -56,8 +56,8 @@ jobs:
         uses: actions/deploy-pages@v4
 
   notify:
-    name: Send the criteria
-    # After the page, which the messages link to. Issues are in English, so what people get
+    name: Send one message about the criteria
+    # After the page, which the message links to. Issues are in English, so what people get
     # follows the Japanese in docs/acceptance-criteria/ja.
     needs: page
     if: github.event_name != 'issues'
@@ -72,14 +72,11 @@ jobs:
 
       - name: Send to Discord
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" --jq '.[] | select(.pull_request | not) | .number')
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git diff --quiet "$BEFORE" "$GITHUB_SHA" -- docs/acceptance-criteria/ja; then
+            echo "The criteria are unchanged"
           else
-            numbers=$(git diff --name-only --diff-filter=AMR "$BEFORE" "$GITHUB_SHA" -- docs/acceptance-criteria/ja | sed -nE 's#.*/([0-9]+)\.md$#\1#p' | sort -n)
+            node packages/config/acceptance-review/notify-criteria.mjs
           fi
-          # shellcheck disable=SC2086 -- one argument for each number
-          node packages/config/acceptance-review/notify-criteria.mjs $numbers
         env:
           BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}

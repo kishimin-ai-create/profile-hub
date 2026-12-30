@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { supportedBrowsers } from "@profile-hub/config/playwright";
 
 // Must match `server.port` in vite.config.ts, or the webServer readiness check
 // waits on a port the dev server never binds.
@@ -16,16 +17,7 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-    },
-  ],
+  projects: supportedBrowsers(devices),
   webServer:
     process.env.PLAYWRIGHT_BASE_URL === undefined
       ? {

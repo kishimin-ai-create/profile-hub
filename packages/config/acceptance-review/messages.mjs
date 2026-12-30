@@ -1,5 +1,6 @@
 import { parseCriteria } from "../limits/gherkin.mjs";
 import { titleOf } from "./criteria-page.mjs";
+import { browsersOf } from "./video-words.mjs";
 
 // Discord refuses longer messages.
 const maximumLength = 2000;
@@ -45,7 +46,8 @@ export const reviewMessage = ({ number, html_url: url }, scenes, { page, video }
   return oneMessage(
     [
       `**profile-hub 受け入れテスト: ${features.join("、")}**`,
-      `3 つのブラウザで動かした結果: 成功 ${passed} ・ 失敗 ${scenes.length - passed}`,
+      `${browsersOf(scenes).join("・")} で動かしました。`,
+      `成功 ${passed} ・ 失敗 ${scenes.length - passed}`,
       "",
     ],
     scenes.map((scene) => `- ${scene.passed ? "成功" : "失敗"}: ${nameOf(scene)}`),

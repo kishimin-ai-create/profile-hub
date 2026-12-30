@@ -28,6 +28,12 @@ Issue、PR、コミット、テスト（`.feature`、手順、変数）、コー
   `# en: ...` で書く。手順の数と順もそろえる。
 - 日本語が足りない・余る Issue を閉じる PR は、CI が止める。
 
+## 対応ブラウザ
+
+Zipnami と同じ 6 つ: Google Chrome、Microsoft
+Edge、Firefox、Safari（WebKit）、Android（Chrome）、iPhone（Safari）。一覧は
+`packages/config/playwright/browsers.ts` だけに書き、E2E も AT もこれを使う。
+
 ## 受け入れ条件
 
 - 受け入れ条件の正は、Issue 本文の `## Acceptance criteria`
@@ -47,7 +53,7 @@ Issue、PR、コミット、テスト（`.feature`、手順、変数）、コー
   `acceptance/steps/` に置く。
 - `Feature` とシナリオの名前は、Issue のものをそのまま使う。日本語訳を名前で探すためである。
 - PR の AT は、Discord の
-  **1 つのコメント**にまとまって届く。場面ごとの結果と、Chromium・Firefox・WebKit を並べて日本語の説明を付けた動画が入る。push すると同じコメントが新しくなる。人が見て確かめる。
+  **1 つのコメント**にまとまって届く。場面ごとの結果と、対応する 6 つのブラウザを並べて日本語の説明を付けた動画が入る。push すると同じコメントが新しくなる。人が見て確かめる。
 - 動画はマージすると YouTube に**公開**される。何の動画か分かる題名・説明・表紙は、日本語のファイルから自動で付ける。画面に映るデータは、テスト用に創作したものだけにする。
 - 文言、見た目、設定値、文書の中身は AT にしない。設定値は通常のテスト、文書はレビュー、見た目は VRT と Storybook で確かめる。
 - 確定した AT は、実装を通すために変えない。

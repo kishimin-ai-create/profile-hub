@@ -24,9 +24,10 @@ const translated = translatedScenarios(new Map([[7, translation]]));
 const pullRequest = { number: 9, title: "Add home", html_url: "https://github.com/o/r/pull/9" };
 
 const page = "https://o.github.io/r/";
+const clips = ["Google Chrome", "Firefox"].map((browser) => ({ browser, path: "a.webm" }));
 const scenes = [
-  { feature: "最初のページを作る", title: "最初のページを作る / 開く", passed: true },
-  { feature: "最初のページを作る", title: "最初のページを作る / 戻る", passed: false },
+  { feature: "最初のページを作る", title: "最初のページを作る / 開く", passed: true, clips },
+  { feature: "最初のページを作る", title: "最初のページを作る / 戻る", passed: false, clips },
 ];
 
 describe("messages for people", () => {
@@ -47,7 +48,7 @@ describe("messages for people", () => {
   it("puts the whole review of a pull request into one message", () => {
     const message = reviewMessage(pullRequest, scenes, { page, video: "https://youtu.be/x" });
     assert.match(message, /最初のページを作る/);
-    assert.match(message, /成功 1 ・ 失敗 1/);
+    assert.match(message, /Google Chrome・Firefox[\s\S]*成功 1 ・ 失敗 1/);
     assert.match(message, /成功: 開く[\s\S]*失敗: 戻る/);
     assert.match(message, /https:\/\/youtu\.be\/x/);
     assert.match(message, /pull\/9/);
@@ -70,7 +71,7 @@ describe("words of the video", () => {
     const title = videoTitle(scenes);
     assert.match(title, /最初のページを作る/);
     assert.match(title, /profile-hub/);
-    assert.match(title, /3つのブラウザ/);
+    assert.match(title, /2つのブラウザ/);
   });
 
   it("keeps the title within what YouTube accepts", () => {
@@ -91,6 +92,7 @@ describe("words of the video", () => {
     assert.match(lines, /profile-hub/);
     assert.match(lines, /最初のページを作る/);
     assert.match(lines, /2 場面/);
+    assert.match(lines, /Google Chrome・Firefox/);
   });
 });
 

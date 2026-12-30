@@ -21,13 +21,13 @@ env:
 
 jobs:
   scenarios:
-    name: Scenarios in three browsers
+    name: Scenarios in every supported browser
     # Secrets are not available to forks, and an abandoned pull request has nothing to publish.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository && (github.event.action !=
       'closed' || github.event.pull_request.merged)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       pull-requests: write
@@ -62,6 +62,7 @@ jobs:
         if: steps.choose.outputs.show != ''
         run: |
           bun install --frozen-lockfile
+          # The runner has Google Chrome and Microsoft Edge already.
           bunx playwright install --with-deps chromium firefox webkit
           sudo apt-get install -y ffmpeg fonts-noto-cjk
 
@@ -71,7 +72,7 @@ jobs:
         run: bun run test:scenarios
 
       # A failure is worth watching too, but only a success is published.
-      - name: Make one video of the three browsers
+      - name: Make one video of all browsers
         id: video
         if:
           ${{ !cancelled() && steps.choose.outputs.show != '' && steps.scenarios.outcome !=

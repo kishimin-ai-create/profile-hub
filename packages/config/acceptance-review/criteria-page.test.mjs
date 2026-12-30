@@ -31,7 +31,10 @@ const body = [
   "## Notes",
   "- not a check",
 ].join("\r\n");
-const english = "## Acceptance criteria\nFeature: Home\nScenario: Open\nWhen opened";
+const criteria = (...lines) =>
+  ["## Acceptance criteria", "```gherkin", "# language: ja", "機能: x", ...lines, "```"].join("\n");
+const english =
+  "## Acceptance criteria\n```gherkin\nFeature: Home\nScenario: Open\nWhen opened\n```";
 const issue = { number: 7, title: "Home", state: "open", html_url: "https://x/7", body: english };
 const translations = new Map([[7, body]]);
 const epic = {
@@ -69,8 +72,8 @@ describe("reading criteria", () => {
   });
 
   it("puts the background in front of every scenario", () => {
-    const text = "背景:\n前提 a\nシナリオ: 1\nもし b\nシナリオ: 2\nもし c";
-    const { scenarios } = parseCriteria(`## Acceptance criteria\n${text}`);
+    const text = criteria("背景:", "前提 a", "シナリオ: 1", "もし b", "シナリオ: 2", "もし c");
+    const { scenarios } = parseCriteria(text);
     assert.deepEqual(
       scenarios.map(({ steps }) => steps.map((step) => step.text)),
       [
@@ -142,8 +145,8 @@ describe("the page of criteria", () => {
   });
 
   it("marks what follows a result as a result, but not what follows a condition", () => {
-    const steps = "シナリオ: a\n前提 b\nかつ c\nならば d\nかつ e\nもし f\nかつ g";
-    const marked = criteriaPage([issue], new Map([[7, `## Acceptance criteria\n${steps}`]]));
+    const steps = ["前提 b", "かつ c", "ならば d", "かつ e", "もし f", "かつ g"];
+    const marked = criteriaPage([issue], new Map([[7, criteria("シナリオ: a", ...steps)]]));
     const results = [...marked.matchAll(/class="then"><dt>[^<]+<\/dt><dd>(\w)/g)];
     assert.deepEqual(
       results.map(([, text]) => text),
@@ -156,6 +159,15 @@ describe("the page of criteria", () => {
     assert.match(untranslated, /Open/);
     assert.match(untranslated, /日本語訳がまだありません/);
     assert.doesNotMatch(page, /日本語訳がまだありません/);
+  });
+
+  it("still shows the others when one issue cannot be read, and says so there", () => {
+    const text = "## Acceptance criteria\n```gherkin\nFeature: A\nScenario: b\nWhen c\nWhat\n```";
+    const broken = { ...issue, number: 8, body: `${text}\n## Engineering checks\n- [ ] kept` };
+    const [others, unreadable] = criteriaPage([issue, broken], translations).split('id="issue-8"');
+    assert.match(others, /id="issue-7"/);
+    assert.doesNotMatch(others, /読み取れません/);
+    assert.match(unreadable, /受け入れ条件を読み取れません[\s\S]*kept/);
   });
 
   it("leaves out an issue that has nothing to accept", () => {

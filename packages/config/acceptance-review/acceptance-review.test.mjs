@@ -10,6 +10,7 @@ const translation = [
   "# 最初のページを作る",
   "## Acceptance criteria",
   "```gherkin",
+  "# language: ja",
   "# en: Home",
   "機能: 最初のページ",
   "# en: Open",
@@ -159,6 +160,7 @@ describe("scenes in Japanese", () => {
     const outline = [
       "## Acceptance criteria",
       "```gherkin",
+      "# language: ja",
       "# en: Home",
       "機能: 最初のページ",
       "# en: Open",

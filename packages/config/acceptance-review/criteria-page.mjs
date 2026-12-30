@@ -1,4 +1,4 @@
-import { parseCriteria } from "../limits/gherkin.mjs";
+import { checksIn, parseCriteria } from "../limits/gherkin.mjs";
 
 export { parseCriteria };
 
@@ -78,10 +78,20 @@ const testBlock = ({ name, steps, examples, issue }, index) => {
 </article>`;
 };
 
+// The page also shows an issue that someone is still writing, and must not wait for it.
+const readCriteria = (text) => {
+  try {
+    return { ...parseCriteria(text), isUnreadable: false };
+  } catch {
+    return { scenarios: [], checks: checksIn(text.replaceAll("\r", "")), isUnreadable: true };
+  }
+};
+
+const unreadable = "<p>受け入れ条件を読み取れません。Issue の書き方を直す必要があります。</p>";
 const untranslated = "<p>日本語訳がまだありません。</p>";
 
 const issueBlock = (issue, tests) => {
-  const { checks } = parseCriteria(issue.text);
+  const { checks, isUnreadable } = issue.criteria;
   const state = issue.state === "closed" ? "<b>完了</b>" : "";
   const links = tests.flatMap((test, index) =>
     test.issue.number === issue.number
@@ -92,6 +102,7 @@ const issueBlock = (issue, tests) => {
 <h3>${inline(issue.title)} ${state}</h3>
 <p><a href="${escape(issue.html_url)}">Issue #${issue.number} を開く（英語）</a></p>
 ${issue.isTranslated ? "" : untranslated}
+${isUnreadable ? unreadable : ""}
 ${links.join("")}
 ${checks.length > 0 ? `<details><summary>開発で確かめること（${checks.length}）</summary><ul>${checks.map(({ text, done }) => `<li class="${done ? "done" : ""}">${inline(text)}</li>`).join("")}</ul></details>` : ""}
 </article>`;
@@ -170,15 +181,15 @@ export const criteriaPage = (issues, translations) => {
       const translation = translations.get(issue.number);
       return {
         ...issue,
-        text: translation ?? issue.body,
+        criteria: readCriteria(translation ?? issue.body ?? ""),
         title: titleOf(translation ?? "") ?? issue.title,
         isTranslated: translation !== undefined,
       };
     })
-    .filter(({ text }) => {
-      const { scenarios, checks } = parseCriteria(text);
-      return scenarios.length + checks.length > 0;
-    });
+    .filter(
+      ({ criteria: { scenarios, checks, isUnreadable } }) =>
+        isUnreadable || scenarios.length + checks.length > 0,
+    );
   const groups = groupsOf(issues)
     .map(({ name, numbers }) => ({
       name,
@@ -187,7 +198,7 @@ export const criteriaPage = (issues, translations) => {
     .filter(({ members }) => members.length > 0);
   const tests = groups.flatMap(({ members }) =>
     members.flatMap((issue) =>
-      parseCriteria(issue.text).scenarios.map((scenario) => ({ ...scenario, issue })),
+      issue.criteria.scenarios.map((scenario) => ({ ...scenario, issue })),
     ),
   );
   const testIndex = tests.map(

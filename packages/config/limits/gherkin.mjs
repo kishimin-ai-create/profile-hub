@@ -1,3 +1,6 @@
+import { AstBuilder, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
+import { IdGenerator } from "@cucumber/messages";
+
 export const criteriaSection = (body) => {
   const lines = (body ?? "").split(/\r?\n/);
   const start = lines.findIndex((line) => /^#{2,3} +acceptance criteria\s*$/i.test(line));
@@ -16,66 +19,55 @@ export const criteriaSection = (body) => {
     .trim();
 };
 
-/** The criteria without the code block around them. Inside Gherkin, backticks hide steps. */
-export const criteriaGherkin = (body) => {
-  const section = criteriaSection(body);
-  return /^```gherkin\n([\s\S]*)\n```$/.exec(section)?.[1] ?? section;
-};
+/** The Gherkin of an issue, without the code block around it. */
+export const criteriaGherkin = (body) =>
+  /^```gherkin\n([\s\S]*)\n```$/.exec(criteriaSection(body))?.[1] ?? "";
 
-const keywords = /^\s*(前提|もし|ならば|かつ|しかし|ただし|但し|Given|When|Then|And|But)\s*(.+)$/;
-const scenarioLine =
-  /^\s*(?:シナリオ(?:アウトライン|テンプレート|テンプレ)?|Scenario(?: Outline| Template)?):\s*(.+)$/;
-const featureLine = /^\s*(?:機能|フィーチャ|Feature):\s*(.+)$/;
-// A translation names what it translates in the line above.
-const englishLine = /^\s*# en: *(.+)$/;
-const cells = (line) =>
-  line
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((cell) => cell.trim());
+/** Throws with the line and the reason when the text is no Gherkin. */
+export const parseGherkin = (text) =>
+  new Parser(new AstBuilder(IdGenerator.incrementing()), new GherkinClassicTokenMatcher()).parse(
+    text,
+  );
+
+/** Scenarios with the steps of the backgrounds that hold for them. */
+const withBackground = (children, inherited = []) => {
+  const background = [...inherited, ...children.flatMap((child) => child.background?.steps ?? [])];
+  return children.flatMap(({ scenario, rule }) => {
+    if (rule) {
+      return withBackground(rule.children, background);
+    }
+    return scenario ? [{ ...scenario, steps: [...background, ...scenario.steps] }] : [];
+  });
+};
 
 /**
  * Reads the scenarios of a feature. `key` names a scenario in English, so that a translation and
  * its original have the same one. A translation that does not name its original has none.
  */
 export const scenariosIn = (text) => {
-  const scenarios = [];
-  // Steps before the first scenario are the background, which holds for all of them.
-  const background = [];
-  const feature = { name: "", key: undefined };
-  const above = { english: undefined };
-  const keyOf = (name) => above.english ?? (/^[\x20-\x7e]+$/.test(name) ? name : undefined);
-  const readers = [
-    [featureLine, ([, name]) => Object.assign(feature, { name, key: keyOf(name) })],
-    [
-      scenarioLine,
-      ([, name]) => {
-        const key = keyOf(name);
-        scenarios.push({
-          feature: feature.name,
-          name,
-          key: feature.key && key && `${feature.key} / ${key}`,
-          steps: [...background],
-          examples: [],
-        });
-      },
-    ],
-    [
-      keywords,
-      ([, keyword, step]) => (scenarios.at(-1)?.steps ?? background).push({ keyword, text: step }),
-    ],
-    [/^\s*\|.*$/, ([line]) => scenarios.at(-1)?.examples.push(cells(line))],
-  ];
-  for (const line of text.replaceAll("\r", "").split("\n")) {
-    const [pattern, read] = readers.find(([candidate]) => candidate.test(line)) ?? [];
-    read?.(pattern.exec(line));
-    above.english = englishLine.exec(line)?.[1];
-  }
-  return scenarios;
+  const { feature, comments } = parseGherkin(text);
+  // A translation names what it translates in the line above.
+  const keyOf = ({ name, location }) => {
+    const above = comments.find((comment) => comment.location.line === location.line - 1);
+    const english = /^\s*# en: *(.+)$/.exec(above?.text ?? "")?.[1];
+    return english ?? (/^[\x20-\x7e]+$/.test(name) ? name : undefined);
+  };
+  const scenarios = feature ? withBackground(feature.children) : [];
+  return scenarios.map((scenario) => {
+    const keys = [keyOf(feature), keyOf(scenario)];
+    return {
+      feature: feature.name,
+      name: scenario.name,
+      key: keys.includes(undefined) ? undefined : keys.join(" / "),
+      steps: scenario.steps.map((step) => ({ keyword: step.keyword.trim(), text: step.text })),
+      examples: scenario.examples
+        .flatMap(({ tableHeader, tableBody }) => (tableHeader ? [tableHeader, ...tableBody] : []))
+        .map(({ cells }) => cells.map(({ value }) => value)),
+    };
+  });
 };
 
-const checksIn = (body) => {
+export const checksIn = (body) => {
   const [, section = ""] =
     /^## Engineering checks *\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body) ?? [];
   return [...section.matchAll(/^\s*[-*] \[([ xX])\] (.+)$/gm)].map(([, mark, text]) => ({
@@ -86,5 +78,5 @@ const checksIn = (body) => {
 
 export const parseCriteria = (body) => {
   const text = (body ?? "").replaceAll("\r", "");
-  return { scenarios: scenariosIn(criteriaSection(text)), checks: checksIn(text) };
+  return { scenarios: scenariosIn(criteriaGherkin(text)), checks: checksIn(text) };
 };

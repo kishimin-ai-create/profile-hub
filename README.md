@@ -211,6 +211,7 @@ Run these from a workspace directory unless stated otherwise.
 | `bun run format:check`             | Check formatting with Prettier (repository root)                  |
 | `bun run storybook`                | Start Storybook (frontends)                                       |
 | `bun run vrt`                      | Compare visual regression snapshots (frontends)                   |
+| `bun run vrt:accept`               | Take the current pictures as the new baseline (frontends)         |
 | `bun run api:generate`             | Generate the API client with orval (frontends)                    |
 | `bun run test:sizes`               | Count and time the small, medium and large tests                  |
 | `bun run test:mutation`            | Break the changed lines on purpose and see whether a test notices |

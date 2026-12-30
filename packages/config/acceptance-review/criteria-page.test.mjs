@@ -161,6 +161,15 @@ describe("the page of criteria", () => {
     assert.doesNotMatch(page, /日本語訳がまだありません/);
   });
 
+  it("still shows the others when one issue cannot be read, and says so there", () => {
+    const text = "## Acceptance criteria\n```gherkin\nFeature: A\nScenario: b\nWhen c\nWhat\n```";
+    const broken = { ...issue, number: 8, body: `${text}\n## Engineering checks\n- [ ] kept` };
+    const [others, unreadable] = criteriaPage([issue, broken], translations).split('id="issue-8"');
+    assert.match(others, /id="issue-7"/);
+    assert.doesNotMatch(others, /読み取れません/);
+    assert.match(unreadable, /受け入れ条件を読み取れません[\s\S]*kept/);
+  });
+
   it("leaves out an issue that has nothing to accept", () => {
     assert.doesNotMatch(
       criteriaPage([{ ...issue, number: 8, body: "text" }], translations),

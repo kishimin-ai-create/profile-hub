@@ -67,7 +67,7 @@ export const scenariosIn = (text) => {
   });
 };
 
-const checksIn = (body) => {
+export const checksIn = (body) => {
   const [, section = ""] =
     /^## Engineering checks *\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body) ?? [];
   return [...section.matchAll(/^\s*[-*] \[([ xX])\] (.+)$/gm)].map(([, mark, text]) => ({

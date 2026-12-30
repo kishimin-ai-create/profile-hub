@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      statuses: write
 
     steps:
       - name: Check out repository
@@ -100,8 +101,15 @@ jobs:
           if [ -n "$new" ] && [ "$new" != "$old" ]; then
             gh pr comment "$NUMBER" --body "The acceptance tests are in Discord. <!-- acceptance-review:message=$new -->"
           fi
+          # Recording review counts only an answer that comes after this. An earlier one is removed,
+          # so that the label can be added again.
+          if [ -n "$new" ]; then
+            gh api --silent --method DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/recording:%20ok" || true
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording sent" -f state=success -f description="The recording of this commit is in Discord."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
           NUMBER: ${{ github.event.pull_request.number }}
           ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}
 

@@ -9,12 +9,16 @@ on:
 permissions:
   contents: read
 
+# Every run reads the current labels, so a waiting run may be replaced by a later one.
+concurrency:
+  group: recording-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   # The answer is a commit status, "Recording accepted", and not the result of this job: it belongs
   # to one commit, and GitHub takes a skipped job for a passed one.
   answer:
     name: Read the answer to the recording
-    if: github.event.label == null || startsWith(github.event.label.name, 'recording:')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -23,38 +27,33 @@ jobs:
       statuses: write
     env:
       GH_TOKEN: ${{ github.token }}
-      LABELS_PATH:
-        repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      ISSUE: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}
 
     steps:
-      - name: Check out repository
+      - name: Check out the merge with main, and its parents
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Remove the answer to an older recording
         if: github.event.label == null
         run: |
-          labels=$(gh api "$LABELS_PATH" --jq '.[].name | select(startswith("recording:")) | @uri')
+          labels=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name | select(startswith("recording:")) | @uri')
           for label in $labels; do
-            gh api --method DELETE "$LABELS_PATH/$label"
+            gh api --silent --method DELETE "$ISSUE/labels/$label" || true
           done
 
       - name: Set the status of the commit
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           FEATURES=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
-          LABELS=$(gh api "$LABELS_PATH" --jq '.[].name')
-          # Both labels can change at once. The run of the added one then decides.
-          if [ "$ACTION" = "unlabeled" ] && [ "$LABEL" = "recording: changes" ] && grep -qx 'recording: ok' <<< "$LABELS"; then
-            exit 0
-          fi
-          export FEATURES LABELS
+          LABELS=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name')
+          SENT_AT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent") | .updated_at')
+          gh api --paginate "$ISSUE/events?per_page=100" --jq '.[] | select(.event == "labeled" and .label.name == "recording: ok") | .created_at' > "$RUNNER_TEMP/accepted.txt"
+          ACCEPTED_AT=$(tail -n 1 "$RUNNER_TEMP/accepted.txt")
+          export FEATURES LABELS SENT_AT ACCEPTED_AT
           node packages/config/acceptance-review/judge-recording.mjs > "$RUNNER_TEMP/verdict.txt"
           { read -r state; read -r reason; } < "$RUNNER_TEMP/verdict.txt"
           echo "$state: $reason"
           gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state="$state" -f description="$reason"
-        env:
-          ACTION: ${{ github.event.action }}
-          ADDED: ${{ github.event.action == 'labeled' && github.event.label.name || '' }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          LABEL: ${{ github.event.label.name }}
-          NUMBER: ${{ github.event.pull_request.number }}

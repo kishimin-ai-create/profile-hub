@@ -12,17 +12,20 @@ export const featuresToShow = (changed, existing) => {
 };
 
 /**
- * The commit status of a pull request. An acceptance counts only in the run of the label that was
- * just added: a label that was already there may belong to the recording of an older commit.
+ * The commit status of a pull request. The times are ISO strings, or empty. An acceptance counts
+ * only after the recording of this very commit was sent, because before that people see an older one.
  */
-export const judgeRecording = (features, labels, added) => {
+export const judgeRecording = ({ features, labels, sentAt, acceptedAt }) => {
   if (labels.includes(RECORDING_CHANGES)) {
     return { state: "failure", reason: `A person asked for changes ("${RECORDING_CHANGES}").` };
   }
   if (features.length === 0) {
     return { state: "success", reason: "This pull request has no recording." };
   }
-  return added === RECORDING_OK
+  if (!sentAt) {
+    return { state: "pending", reason: "The recording of this commit is not in Discord yet." };
+  }
+  return labels.includes(RECORDING_OK) && acceptedAt > sentAt
     ? { state: "success", reason: "A person watched the recording and accepted it." }
     : { state: "pending", reason: `Watch the recording in Discord, then add "${RECORDING_OK}".` };
 };

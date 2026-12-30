@@ -37,10 +37,11 @@ describe("scripts of the recording review", () => {
   });
 
   it("print the state of the commit and then its reason", () => {
-    const labels = { LABELS: "area:api\nrecording: ok\n", ADDED: "recording: ok" };
-    const accepted = run("judge-recording.mjs", { env: { ...labels, FEATURES: "a.feature" } });
+    const sent = { FEATURES: "a.feature", SENT_AT: "2026-12-30T10:00:00Z" };
+    const answer = { LABELS: "area:api\nrecording: ok\n", ACCEPTED_AT: "2026-12-30T10:05:00Z" };
+    const accepted = run("judge-recording.mjs", { env: { ...sent, ...answer } });
     assert.match(accepted, /^success\n.*accepted it\.\n$/);
-    const waiting = run("judge-recording.mjs", { env: { FEATURES: "a.feature", ADDED: "" } });
+    const waiting = run("judge-recording.mjs", { env: sent });
     assert.match(waiting, /^pending\n/);
     const without = run("judge-recording.mjs", { env: { FEATURES: "" } });
     assert.match(without, /^success\n.*no recording/);

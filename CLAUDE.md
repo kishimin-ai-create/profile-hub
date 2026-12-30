@@ -156,9 +156,8 @@ Google のテストサイズ（Small・Medium・Large）で分ける。**細か�
   `Independent verification` に書く。
 - **録画のある PR は、人が見て OK を出すまでマージできない。**
   Discord に届いた動画を見て、PR にラベルを付ける。結果は PR の `Recordings` に書く。
-  - `recording: ok`: 問題なし。`Recording accepted` が通る。`recording: changes`
-    があるときは、先に外す。
+  - `recording: ok`: 問題なし。`Recording accepted` が通る。
   - `recording: changes`: 直してほしい。内容は PR のコメントに書く。次の開発に回さず、同じ PR で直す。
-  - push するとラベルは外れる。新しい録画を見て、もう一度付ける。
+  - push するとラベルは外れる。新しい録画が Discord に届いてから見て、もう一度付ける。届く前に付けた OK は数えない。
   - **ラベルを付けるのは人だけである。** AI は付けない。
 - テストが通ったことは、手元の報告ではなく CI の結果で判断する。

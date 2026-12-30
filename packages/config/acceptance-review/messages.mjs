@@ -41,7 +41,7 @@ export const reviewMessage = (
 ) => {
   const features = [...new Set(scenes.map(({ feature }) => feature))];
   const passed = scenes.filter((scene) => scene.passed).length;
-  const answer = `マージの前に: 問題が無ければラベル「${RECORDING_OK}」、直してほしいときは「${RECORDING_CHANGES}」を、下の変更のページで付けてください。`;
+  const answer = `マージの前に: この動画を見て、問題が無ければラベル「${RECORDING_OK}」、直してほしいときは「${RECORDING_CHANGES}」を、下の変更のページで付けてください。`;
   return oneMessage(
     [
       `**profile-hub 受け入れテスト: ${cut(features.join("、"), 500)}**`,

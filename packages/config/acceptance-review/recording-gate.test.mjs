@@ -12,9 +12,17 @@ describe("features that a pull request shows", () => {
   });
 
   it("shows every feature when it changes only what they run on", () => {
-    const changes = ["acceptance/steps/a.ts", "apps/api/src/a.ts", "packages/ui/a.ts"];
+    const changes = [
+      "acceptance/steps/a.ts",
+      "apps/api/src/a.ts",
+      "packages/ui/a.ts",
+      "packages/types/a.ts",
+      "packages/utils/a.ts",
+    ];
     const shown = changes.map((path) => featuresToShow(["README.md", path], [visit, edit]));
     assert.deepEqual(shown, [
+      [visit, edit],
+      [visit, edit],
       [visit, edit],
       [visit, edit],
       [visit, edit],
@@ -27,44 +35,51 @@ describe("features that a pull request shows", () => {
 });
 
 describe("merging a pull request with a recording", () => {
-  const stateOf = (features, labels, added) => judgeRecording(features, labels, added).state;
+  const sentAt = "2026-12-30T10:00:00Z";
+  const later = "2026-12-30T10:05:00Z";
+  const earlier = "2026-12-30T09:55:00Z";
+  const accepted = { features: [visit], labels: ["recording: ok"], sentAt, acceptedAt: later };
+  const judge = (changes) => judgeRecording({ ...accepted, ...changes });
 
-  it("waits until a person accepts the recording", () => {
-    const { state, reason } = judgeRecording([visit], ["area:api"], "area:api");
+  it("is allowed once a person accepts the recording", () => {
+    assert.equal(judge({}).state, "success");
+  });
+
+  it("waits until a person accepts it", () => {
+    const { state, reason } = judge({ labels: ["area:api"], acceptedAt: "" });
     assert.equal(state, "pending");
     assert.match(reason, /recording: ok/);
   });
 
-  it("is allowed once a person accepts it", () => {
-    assert.equal(stateOf([visit], ["recording: ok"], "recording: ok"), "success");
+  it("waits again when the person takes the acceptance back", () => {
+    assert.equal(judge({ labels: [] }).state, "pending");
   });
 
-  it("does not take an answer to an older recording", () => {
-    assert.equal(stateOf([visit], ["recording: ok"], undefined), "pending");
+  it("does not take an acceptance from before this recording was sent", () => {
+    assert.equal(judge({ acceptedAt: earlier }).state, "pending");
+    assert.equal(judge({ sentAt: "" }).state, "pending");
+    assert.match(judge({ sentAt: "" }).reason, /not in Discord yet/);
   });
 
   it("is refused while a person asks for changes, even next to an acceptance", () => {
-    const labels = ["recording: ok", "recording: changes"];
-    const { state, reason } = judgeRecording([visit], labels, "recording: ok");
+    const { state, reason } = judge({ labels: ["recording: ok", "recording: changes"] });
     assert.equal(state, "failure");
     assert.match(reason, /asked for changes/);
   });
 
   it("is refused when a person asks for changes without a recording", () => {
-    assert.equal(stateOf([], ["recording: changes"], "recording: changes"), "failure");
+    assert.equal(judge({ features: [], labels: ["recording: changes"] }).state, "failure");
   });
 
   it("needs nobody when there is no recording", () => {
-    assert.equal(stateOf([], [], undefined), "success");
+    assert.equal(judge({ features: [], labels: [], sentAt: "" }).state, "success");
   });
 
   it("explains itself within what GitHub accepts for a status", () => {
-    const reasons = [
-      judgeRecording([visit], [], undefined),
-      judgeRecording([visit], ["recording: ok"], "recording: ok"),
-      judgeRecording([visit], ["recording: changes"], undefined),
-      judgeRecording([], [], undefined),
-    ].map(({ reason }) => reason.length);
-    assert.ok(Math.max(...reasons) <= 140);
+    const situations = [{}, { labels: [] }, { sentAt: "" }, { features: [] }];
+    const lengths = [...situations, { labels: ["recording: changes"] }].map(
+      (changes) => judge(changes).reason.length,
+    );
+    assert.ok(Math.max(...lengths) <= 140);
   });
 });

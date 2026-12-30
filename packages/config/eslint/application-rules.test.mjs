@@ -12,6 +12,12 @@ const severityOf = async (application, path, rule) => {
   return rules[rule]?.[0];
 };
 
+const reportedIn = async (application, path, code) => {
+  const cwd = join(root, "apps", application);
+  const [{ messages }] = await new ESLint({ cwd }).lintText(code, { filePath: join(cwd, path) });
+  return messages.map(({ ruleId }) => ruleId);
+};
+
 const required = {
   "local/prefer-object-derived-union": "src/components/a.tsx",
   "local/limit-props-keys": "src/components/a.tsx",
@@ -29,6 +35,12 @@ const required = {
       it(`reports ${rule} as an error`, async () => {
         assert.equal(await severityOf(application, path, rule), errorSeverity);
       });
+    });
+
+    it("rejects shared code that imports the application", async () => {
+      const code = 'import { App } from "../app/App";\n\nexport const shared = App;\n';
+      const reported = await reportedIn(application, "src/tests/setup.ts", code);
+      assert.deepEqual(reported, ["boundaries/dependencies"]);
     });
   });
 });

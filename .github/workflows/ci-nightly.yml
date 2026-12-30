@@ -96,9 +96,12 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      # It reads bun.lock, so nothing has to be installed.
+      # It reads bun.lock, so nothing has to be installed. The owner accepted the two advisories of
+      # minimatch on 2026-12-30: Stryker accepts only version 10, and the fix is in 11. Remove them
+      # once Stryker accepts it.
       - name: Look for known vulnerabilities
-        run: bun audit
+        run: >-
+          bun audit --ignore GHSA-g3hv-75wg-m249 --ignore GHSA-c859-jr93-m5j4
 
   packages:
     name: All tests (packages)

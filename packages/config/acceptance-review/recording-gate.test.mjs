@@ -57,6 +57,7 @@ describe("merging a pull request with a recording", () => {
 
   it("does not take an acceptance from before this recording was sent", () => {
     assert.equal(judge({ acceptedAt: earlier }).state, "pending");
+    assert.equal(judge({ acceptedAt: sentAt }).state, "pending");
     assert.equal(judge({ sentAt: "" }).state, "pending");
     assert.match(judge({ sentAt: "" }).reason, /not in Discord yet/);
   });

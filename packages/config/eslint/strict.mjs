@@ -7,9 +7,6 @@ const root = join(import.meta.dirname, "../../..");
 const scripts = ["*.{js,mjs}", "acceptance/**/*.{js,mjs}", "packages/**/*.{js,mjs}"];
 const typed = ["*.{ts,mts}", "acceptance/**/*.ts", "packages/**/*.{ts,tsx,mts}"];
 
-// Locked before these rules existed. No other file may be added here.
-const ignores = ["acceptance/issue-3-frontend-lint-baseline.medium.test.ts"];
-
 const strictRules = {
   "array-callback-return": "error",
   complexity: ["error", 10],
@@ -39,16 +36,14 @@ const strictRules = {
 export const strictConfig = [
   {
     files: [...scripts, ...typed],
-    ignores,
     languageOptions: { globals: globals.node },
     rules: { ...js.configs.recommended.rules, ...strictRules },
   },
   ...[...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked].map(
-    (config) => ({ ...config, files: typed, ignores }),
+    (config) => ({ ...config, files: typed }),
   ),
   {
     files: typed,
-    ignores,
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: root } },
   },
 ];

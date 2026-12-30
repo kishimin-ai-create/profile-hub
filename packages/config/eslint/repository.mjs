@@ -59,11 +59,6 @@ export const repositoryConfig = [
     files: ["acceptance/**/*.{test,spec}.{js,mjs,ts,tsx}", "acceptance/steps/**/*.ts"],
     rules: { "no-restricted-syntax": ["error", ...logicInTests, ...documentsAndSettings] },
   },
-  {
-    // Locked before these limits existed. No other file may be added here.
-    files: ["acceptance/issue-3-frontend-lint-baseline.medium.test.ts"],
-    rules: { "repository/limit-comment-lines": "off", "no-restricted-syntax": "off" },
-  },
 ];
 
 export default repositoryConfig;

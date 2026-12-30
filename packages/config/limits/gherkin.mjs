@@ -16,6 +16,12 @@ export const criteriaSection = (body) => {
     .trim();
 };
 
+/** The criteria without the code block around them. Inside Gherkin, backticks hide steps. */
+export const criteriaGherkin = (body) => {
+  const section = criteriaSection(body);
+  return /^```gherkin\n([\s\S]*)\n```$/.exec(section)?.[1] ?? section;
+};
+
 const keywords = /^\s*(前提|もし|ならば|かつ|しかし|ただし|但し|Given|When|Then|And|But)\s*(.+)$/;
 const scenarioLine =
   /^\s*(?:シナリオ(?:アウトライン|テンプレート|テンプレ)?|Scenario(?: Outline| Template)?):\s*(.+)$/;

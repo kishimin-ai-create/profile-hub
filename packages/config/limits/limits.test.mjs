@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { acceptanceProblems } from "./acceptance-size.mjs";
+import { agreementProblems } from "./agreed-tests.mjs";
+import { criteriaGherkin } from "./gherkin.mjs";
 import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
@@ -130,5 +132,82 @@ describe("size of the acceptance tests", () => {
   it("rejects a new acceptance test that is not written in Gherkin", () => {
     const [problem] = acceptanceProblems([{ path: "acceptance/b.spec.ts", lines: 1 }]);
     assert.match(problem, /b\.spec\.ts.*Gherkin/);
+  });
+});
+
+describe("acceptance tests agreed with the owner", () => {
+  const agreed = [{ key: "A / b", steps: ["When c", "Then d"] }];
+  const feature = (...lines) => ["Feature: A", "  Scenario: b", ...lines].join("\n");
+  const problemsIn = (text) => agreementProblems([{ name: "Issue #1", text }], agreed);
+
+  it("accepts an agreed test, and text without any", () => {
+    assert.deepEqual(problemsIn(feature("When c", "Then d")), []);
+    assert.deepEqual(problemsIn(""), []);
+  });
+
+  it("rejects a test nobody agreed on", () => {
+    const [problem] = problemsIn("Feature: A\n  Scenario: other\n  When c\n  Then d");
+    assert.match(problem, /Issue #1 .*"A \/ other".*owner/);
+  });
+
+  it("rejects a step added to, taken from or changed in an agreed test", () => {
+    const changed = [["When c", "Then d", "And e"], ["When c"], ["When c", "Then x"]];
+    assert.deepEqual(
+      changed.map((steps) => problemsIn(feature(...steps)).length),
+      [1, 1, 1],
+    );
+  });
+
+  it("rejects every line that is not part of an agreed test", () => {
+    const extras = [
+      "    * e",
+      "  Example: e",
+      "  @skip",
+      "  Rule: e",
+      "    | e |",
+      '    """',
+      "    ```",
+    ];
+    assert.deepEqual(
+      extras.map((extra) => problemsIn(feature("When c", "Then d", extra)).length > 0),
+      extras.map(() => true),
+    );
+  });
+
+  it("accepts comments and blank lines", () => {
+    assert.deepEqual(problemsIn(feature("# why", "When c", "", "Then d")), []);
+  });
+
+  it("takes the criteria of an issue out of their code block, and only out of that", () => {
+    const body = (text) => `## Acceptance criteria\r\n\r\n\`\`\`gherkin\r\n${text}\r\n\`\`\`\r\n`;
+    assert.deepEqual(problemsIn(criteriaGherkin(body(feature("When c", "Then d")))), []);
+    const hidden = body(feature("When c", "```", "Then d", "```"));
+    assert.equal(problemsIn(criteriaGherkin(hidden)).length > 0, true);
+    assert.equal(criteriaGherkin("## Problem"), "");
+  });
+
+  it("rejects an agreed test that is written twice", () => {
+    const text = feature("When c", "Then d");
+    const [problem, ...others] = agreementProblems(
+      [
+        { name: "a.feature", text },
+        { name: "b.feature", text },
+      ],
+      agreed,
+    );
+    assert.match(problem, /b\.feature .*again/);
+    assert.deepEqual(others, []);
+  });
+
+  it("holds exactly the tests the owner agreed on", async () => {
+    const { agreedTests } = await import("./agreed-tests.mjs");
+    assert.deepEqual(
+      agreedTests.map(({ key }) => key.split(" / ")[1]),
+      [
+        "A visitor looks around the public site without signing in",
+        "A changed profile appears on the public site",
+        "The public site is readable without JavaScript",
+      ],
+    );
   });
 });

@@ -157,6 +157,19 @@ describe("acceptance tests agreed with the owner", () => {
     );
   });
 
+  it("rejects an agreed test that is written twice", () => {
+    const text = feature("When c", "Then d");
+    const [problem, ...others] = agreementProblems(
+      [
+        { name: "a.feature", text },
+        { name: "b.feature", text },
+      ],
+      agreed,
+    );
+    assert.match(problem, /b\.feature .*again/);
+    assert.deepEqual(others, []);
+  });
+
   it("holds exactly the tests the owner agreed on", async () => {
     const { agreedTests } = await import("./agreed-tests.mjs");
     assert.deepEqual(

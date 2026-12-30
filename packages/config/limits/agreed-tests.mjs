@@ -54,18 +54,26 @@ const linesOf = ({ steps }) => steps.map(({ keyword, text }) => `${keyword} ${te
 const isSame = (scenario, { steps }) =>
   scenario.examples.length === 0 && linesOf(scenario).join("\n") === steps.join("\n");
 
+const problemOf = ({ name, scenario, isRepeated }, agreed) => {
+  const test = agreed.find(({ key }) => key === scenario.key);
+  if (test === undefined) {
+    return `${name} has "${scenario.key ?? scenario.name}", which the owner has not agreed on. Check it with an ordinary test instead.`;
+  }
+  if (isRepeated) {
+    return `${name} has "${scenario.key}" again. Write each agreed test once.`;
+  }
+  return isSame(scenario, test)
+    ? undefined
+    : `${name} changes the steps of "${scenario.key}", which only the owner may do.`;
+};
+
 /** `sources` are issues and feature files, each with a name and its text. */
 export const agreementProblems = (sources, agreed = agreedTests) =>
-  sources.flatMap(({ name, text }) =>
-    scenariosIn(text ?? "").flatMap((scenario) => {
-      const test = agreed.find(({ key }) => key === scenario.key);
-      if (test === undefined) {
-        return [
-          `${name} has "${scenario.key ?? scenario.name}", which the owner has not agreed on. Check it with an ordinary test instead.`,
-        ];
-      }
-      return isSame(scenario, test)
-        ? []
-        : [`${name} changes the steps of "${scenario.key}", which only the owner may do.`];
-    }),
-  );
+  sources
+    .flatMap(({ name, text }) => scenariosIn(text ?? "").map((scenario) => ({ name, scenario })))
+    .map((each, index, all) => ({
+      ...each,
+      isRepeated: all.slice(0, index).some(({ scenario }) => scenario.key === each.scenario.key),
+    }))
+    .map((each) => problemOf(each, agreed))
+    .filter((problem) => problem !== undefined);

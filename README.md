@@ -77,9 +77,9 @@ endpoints, the screens, i18n, SEO, and deployment — is tracked in the issue tr
 | -------------------- | ------- |
 | Bun                  | 1.3.13  |
 | TypeScript           | 5.9.3   |
-| Hono                 | 4.13.5  |
+| Hono                 | 4.13.28 |
 | Drizzle ORM          | 0.45.2  |
-| Vite                 | 7.3.6   |
+| Vite                 | 7.3.8   |
 | React                | 19.2.8  |
 
 Versions are the ones resolved in `bun.lock`. See each workspace's `package.json` for its full

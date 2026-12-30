@@ -121,6 +121,21 @@ describe("the page of criteria", () => {
     assert.match(page, /href="https:\/\/x\/7"/);
   });
 
+  it("shows every acceptance test with its steps before the work", () => {
+    const [tests, work] = page.split("作業ごとに、開発で確かめること");
+    assert.match(tests, /<h3>開く<\/h3>[\s\S]*表示される[\s\S]*<h3>戻る<\/h3>/);
+    assert.doesNotMatch(work, /表示される/);
+  });
+
+  it("links each test and its work to each other", () => {
+    assert.match(page, /id="test-1"[\s\S]*href="#issue-7"/);
+    assert.match(page, /id="issue-7"[\s\S]*href="#test-1"[\s\S]*href="#test-2"/);
+  });
+
+  it("keeps the checks of the work closed", () => {
+    assert.match(page, /<details><summary>開発で確かめること（2）/);
+  });
+
   it("shows text from GitHub as text", () => {
     assert.doesNotMatch(page, /<b>趣味/);
     assert.match(page, /&lt;b&gt;趣味/);

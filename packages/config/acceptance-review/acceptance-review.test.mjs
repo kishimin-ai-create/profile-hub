@@ -31,18 +31,18 @@ const scenes = [
 ];
 
 describe("messages for people", () => {
-  it("puts all criteria into one message with a link to the document", () => {
+  it("names every acceptance test in one message with a link to the document", () => {
     const message = criteriaMessage(
       new Map([
         [7, translation],
-        [8, translation.replace("最初のページを作る", "次のページを作る")],
+        [8, translation.replace("シナリオ: 開く", "シナリオ: 戻る")],
         [9, "# 文書を書く\n## Engineering checks\n- [ ] a"],
       ]),
       page,
     );
-    assert.match(message, /3 件.*2 場面/);
+    assert.match(message, /受け入れテストは 2 本.*作業は 3 件/);
     assert.match(message, /https:\/\/o\.github\.io\/r\//);
-    assert.match(message, /最初のページを作る（1 場面）[\s\S]*次のページを作る（1 場面）/);
+    assert.match(message, /- 開く\n- 戻る/);
   });
 
   it("puts the whole review of a pull request into one message", () => {

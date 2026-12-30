@@ -25,19 +25,18 @@ export const criteriaProblems = (issues) => issues.flatMap(problemsOf);
 
 const keysOf = (body) => parseCriteria(body).scenarios.map(({ key }) => key);
 
-/** People read the criteria in Japanese, so each scenario needs a translation, and no other. */
+/** People read the criteria in Japanese, so each scenario has one translation, and no other. */
 export const translationProblems = (issues, translations) =>
   issues.flatMap(({ number, body }) => {
     const originals = keysOf(body);
     const translated = keysOf(translations.get(number));
-    const missing = originals.filter((key) => !translated.includes(key));
-    const extra = translated.filter((key) => !originals.includes(key));
-    return originals.length === 0
-      ? []
-      : [
-          ...missing.map((key) => `Issue #${number} has no Japanese for "${key}".`),
-          ...extra.map(
-            (key) => `The Japanese of issue #${number} has "${key}", which the issue has not.`,
-          ),
-        ];
+    return [...new Set([...originals, ...translated])].flatMap((key) => {
+      const wanted = originals.filter((each) => each === key).length;
+      const found = translated.filter((each) => each === key).length;
+      return wanted === found
+        ? []
+        : [
+            `Issue #${number} has "${key}" ${wanted} time(s) in English, but ${found} time(s) in Japanese.`,
+          ];
+    });
   });

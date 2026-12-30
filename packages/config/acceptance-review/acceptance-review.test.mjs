@@ -131,6 +131,28 @@ describe("scenes in Japanese", () => {
     );
   });
 
+  it("shows the values of the example that ran", () => {
+    const outline = [
+      "## Acceptance criteria",
+      "```gherkin",
+      "# en: Home",
+      "機能: 最初のページ",
+      "# en: Open",
+      "シナリオアウトライン: 開く",
+      "もし <ページ> を <方法> 開く",
+      "例:",
+      "| ページ | 方法 |",
+      "| 趣味 | 直接 |",
+      "| 連絡先 | 戻って |",
+      "```",
+    ].join("\n");
+    const shown = inJapanese(
+      scene("Home / Open / Example #2"),
+      translatedScenarios(new Map([[7, outline]])),
+    );
+    assert.deepEqual(shown.steps, ["もし 連絡先 を 戻って 開く"]);
+  });
+
   it("keeps a scenario without a translation", () => {
     assert.deepEqual(inJapanese(scene("Home / Close"), translated), scene("Home / Close"));
   });

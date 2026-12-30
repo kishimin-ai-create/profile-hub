@@ -88,6 +88,19 @@ describe("translation of the criteria", () => {
     assert.match(problem, /#7.*Home \/ Old/);
   });
 
+  it("names a scenario that is translated twice", () => {
+    const twice = new Map([[7, japanese("Open", "Close", "Open")]]);
+    assert.match(translationProblems([english], twice).join(), /#7.*Home \/ Open.*2/);
+  });
+
+  it("names a translation that outlived the last scenario of its issue", () => {
+    const [problem] = translationProblems(
+      [{ number: 7, body: "text" }],
+      new Map([[7, japanese("Open")]]),
+    );
+    assert.match(problem, /#7.*Home \/ Open/);
+  });
+
   it("asks nothing of an issue without scenarios", () => {
     assert.deepEqual(translationProblems([{ number: 8, body: "text" }], new Map()), []);
   });

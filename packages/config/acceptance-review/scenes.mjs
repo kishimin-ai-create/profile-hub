@@ -34,6 +34,14 @@ export const scenesOf = ({ suites }, features) =>
     .flatMap((suite) => mergeBrowsers(specsIn(suite, [])))
     .map(sceneOf);
 
+/** Puts the values of one row of the examples into a step. */
+const withValues = (text, [names = [], ...rows], example) =>
+  names.reduce(
+    (result, name, column) =>
+      result.replaceAll(`<${name}>`, () => rows[example - 1]?.[column] ?? `<${name}>`),
+    text,
+  );
+
 /** Shows a scene in Japanese, with the number of the example if it is one of an outline. */
 export const inJapanese = (scene, translated) => {
   const [, key, example] = /^(.*?)(?: \/ Example #(\d+))?$/.exec(scene.title);
@@ -43,7 +51,9 @@ export const inJapanese = (scene, translated) => {
     : {
         ...scene,
         title: `${scenario.feature} / ${scenario.name}${example ? `（${example}）` : ""}`,
-        steps: scenario.steps.map(({ keyword, text }) => `${keyword} ${text}`),
+        steps: scenario.steps.map(
+          ({ keyword, text }) => `${keyword} ${withValues(text, scenario.examples, example)}`,
+        ),
       };
 };
 

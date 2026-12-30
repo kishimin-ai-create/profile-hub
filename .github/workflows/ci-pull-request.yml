@@ -4,6 +4,8 @@ on:
   pull_request:
     branches:
       - main
+    # `edited`, because a description can start to close another issue.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   checks: write

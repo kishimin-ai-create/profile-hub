@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { criteriaPage, parseCriteria } from "./criteria-page.mjs";
+import { criteriaPage, parseCriteria, trustedIssues } from "./criteria-page.mjs";
 
 const body = [
   "# 最初のページを作る",
@@ -89,6 +89,27 @@ describe("reading criteria", () => {
 
   it("finds nothing in an issue without either section", () => {
     assert.deepEqual(parseCriteria(null), { scenarios: [], checks: [] });
+  });
+});
+
+describe("issues that may appear", () => {
+  const by = (number, association) => ({ number, author_association: association });
+
+  it("takes those of people who have worked on the repository", () => {
+    // GitHub shows Actions a member whose membership is private as a contributor.
+    const issues = [by(1, "MEMBER"), by(2, "CONTRIBUTOR"), by(3, "NONE")];
+    assert.deepEqual(
+      trustedIssues(issues, new Map()).map(({ number }) => number),
+      [1, 2],
+    );
+  });
+
+  it("takes any issue whose Japanese is in the repository", () => {
+    assert.equal(trustedIssues([by(7, "NONE")], translations).length, 1);
+  });
+
+  it("leaves out pull requests", () => {
+    assert.deepEqual(trustedIssues([{ ...by(7, "MEMBER"), pull_request: {} }], translations), []);
   });
 });
 

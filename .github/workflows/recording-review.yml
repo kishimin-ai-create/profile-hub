@@ -46,10 +46,13 @@ jobs:
 
       - name: Set the status of the commit
         run: |
+          sent_at() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent" and .state == "success") | .updated_at'
+          }
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           FEATURES=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
           LABELS=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name')
-          SENT_AT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent" and .state == "success") | .updated_at')
+          SENT_AT=$(sent_at)
           gh api --paginate "$ISSUE/events?per_page=100" --jq '.[] | select(.event == "labeled" and .label.name == "recording: ok") | .created_at' > "$RUNNER_TEMP/accepted.txt"
           ACCEPTED_AT=$(tail -n 1 "$RUNNER_TEMP/accepted.txt")
           export FEATURES LABELS SENT_AT ACCEPTED_AT
@@ -57,3 +60,7 @@ jobs:
           { read -r state; read -r reason; } < "$RUNNER_TEMP/verdict.txt"
           echo "$state: $reason"
           gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state="$state" -f description="$reason"
+          # A new recording may have been sent since the first look, and this answer is not about it.
+          if [ "$(sent_at)" != "$SENT_AT" ]; then
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state=pending -f description="The recording was replaced. Watch the new one in Discord."
+          fi

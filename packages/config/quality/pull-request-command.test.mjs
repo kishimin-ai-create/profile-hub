@@ -26,6 +26,21 @@ describe("commands that open a pull request", () => {
     assert.equal(bash("bun run test"), false);
   });
 
+  it("lets commands pass that only mention one", () => {
+    assert.equal(bash('git commit -m "fix gh pr create hook"'), false);
+    assert.equal(bash("echo 'run gh pr create; gh pr create'"), false);
+    assert.equal(bash("echo 'as in $(gh pr create)'"), false);
+    assert.equal(bash('echo "first; gh pr create"'), false);
+    assert.equal(bash("grep -rn gh pr create docs"), false);
+    assert.equal(bash('git commit -m "gh api repos/o/r/pulls -f title=a"'), false);
+  });
+
+  it("still knows it behind a variable, in a substitution and with quoted arguments", () => {
+    assert.equal(bash('GH_TOKEN=a gh pr create --title "a; b"'), true);
+    assert.equal(bash('url="$(gh pr create --fill)"'), true);
+    assert.equal(bash('gh api "repos/o/r/pulls" -f title="a b"'), true);
+  });
+
   it("knows the tool of the GitHub server", () => {
     assert.equal(createsPullRequest({ tool_name: "mcp__github__create_pull_request" }), true);
     assert.equal(createsPullRequest({ tool_name: "mcp__github__get_me" }), false);

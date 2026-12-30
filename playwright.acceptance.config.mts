@@ -27,6 +27,7 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: join(root, "test-results", "report.json") }]],
   use: {
     viewport: size,
+    actionTimeout: 10_000,
     video: { mode: "on", size },
     // Slow enough for a person to follow in the recording.
     launchOptions: { slowMo: 300 },

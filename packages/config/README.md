@@ -50,13 +50,16 @@ request closes.
 that an error page is never taken for the story.
 
 `bun run vrt` compares these pictures with the baseline in `.reg-snapshots` and fails when one
-changed; the report is `.reg/index.html`. A new or removed story is only listed.
-`bun run vrt:accept` takes the current pictures as the baseline.
+changed; the report is `.reg/index.html`. A new, removed or renamed story is only listed, so its
+picture becomes the baseline without a review. `bun run vrt:accept` takes the current pictures as
+the baseline.
 
 The nightly CI keeps its own baseline in the GitHub Actions cache. After a change it stays red, with
 the report attached to the run. When the change is intended, accept it with
-`gh workflow run ci-nightly.yml -f accept_pictures=true`. GitHub deletes a cache that nobody read
-for 7 days, and the next run then starts a new baseline without comparing.
+`gh workflow run ci-nightly.yml -f accept_pictures=true`. That run takes new pictures of both
+frontends, so it also accepts what was merged after the report. GitHub deletes a cache that nobody
+read for 7 days, or when the caches of the repository grow too large. The next run then starts a new
+baseline without comparing.
 
 ## Markup rules
 

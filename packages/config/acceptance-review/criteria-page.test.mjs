@@ -61,6 +61,18 @@ describe("reading criteria", () => {
     ]);
   });
 
+  it("puts the background in front of every scenario", () => {
+    const text = "背景:\n前提 a\nシナリオ: 1\nもし b\nシナリオ: 2\nもし c";
+    const { scenarios } = parseCriteria(`## Acceptance criteria\n${text}`);
+    assert.deepEqual(
+      scenarios.map(({ steps }) => steps.map((step) => step.text)),
+      [
+        ["a", "b"],
+        ["a", "c"],
+      ],
+    );
+  });
+
   it("reads the engineering checks and whether they are done", () => {
     assert.deepEqual(parseCriteria(body).checks, [
       { text: "幅が狭くても崩れない", done: false },

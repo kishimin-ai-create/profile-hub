@@ -12,13 +12,15 @@ const cells = (line) =>
 
 const scenariosIn = (section) => {
   const scenarios = [];
+  // Steps before the first scenario are the background, which holds for all of them.
+  const background = [];
   for (const line of section.split("\n")) {
     const name = scenarioLine.exec(line)?.[1];
     const step = keywords.exec(line);
     if (name) {
-      scenarios.push({ name, steps: [], examples: [] });
+      scenarios.push({ name, steps: [...background], examples: [] });
     } else if (step) {
-      scenarios.at(-1)?.steps.push({ keyword: step[1], text: step[2] });
+      (scenarios.at(-1)?.steps ?? background).push({ keyword: step[1], text: step[2] });
     } else if (/^\s*\|/.test(line)) {
       scenarios.at(-1)?.examples.push(cells(line));
     }

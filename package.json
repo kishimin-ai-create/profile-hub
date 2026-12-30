@@ -9,6 +9,7 @@
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "bun run --filter '*' lint",
     "test": "bun run --filter '*' test",
+    "test:acceptance": "bun test ./acceptance",
     "build": "bun run --filter '*' build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

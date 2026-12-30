@@ -15,6 +15,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 import limitPropsKeys from "./rules/limit-props-keys.mjs";
+import preferGeneratedImageMswHandler from "./rules/prefer-generated-image-msw-handler.mjs";
 import preferNamedExportsInUtils from "./rules/prefer-named-exports-in-utils.mjs";
 import preferObjectDerivedUnion from "./rules/prefer-object-derived-union.mjs";
 import requireBlankLineBetweenFormFields from "./rules/require-blank-line-between-form-fields.mjs";
@@ -110,6 +111,7 @@ export const createReactConfig = ({ tsconfigRootDir, oxlintConfigPath = "./.oxli
       },
       rules: {
         "local/prefer-object-derived-union": "error",
+        "local/prefer-generated-image-msw-handler": "error",
         "local/prefer-named-exports-in-utils": "error",
         "local/limit-props-keys": "error",
         "local/require-blank-line-between-form-fields": "error",
@@ -161,6 +163,7 @@ export const createReactConfig = ({ tsconfigRootDir, oxlintConfigPath = "./.oxli
         local: {
           rules: {
             "prefer-object-derived-union": preferObjectDerivedUnion,
+            "prefer-generated-image-msw-handler": preferGeneratedImageMswHandler,
             "prefer-named-exports-in-utils": preferNamedExportsInUtils,
             "limit-props-keys": limitPropsKeys,
             "require-blank-line-between-form-fields": requireBlankLineBetweenFormFields,

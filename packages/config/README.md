@@ -20,20 +20,21 @@ apart the first time one of them was relaxed to get a change through.
 
 ## Custom rules
 
-`eslint/rules/` holds four rules with no upstream equivalent. `eslint/rules.test.mjs` covers each of
+`eslint/rules/` holds five rules with no upstream equivalent. `eslint/rules.test.mjs` covers each of
 them, and CI runs it, because these rules exist in one place only — a regression here weakens every
 application at once.
 
 | Rule                                     | What it enforces                                            |
 | ---------------------------------------- | ----------------------------------------------------------- |
 | `prefer-object-derived-union`            | String unions derive from an `as const` object              |
+| `prefer-generated-image-msw-handler`     | No hand-written `http.post("*/images")` MSW handler         |
 | `prefer-named-exports-in-utils`          | No default exports under `utils/`                           |
 | `limit-props-keys`                       | A `*Props` type carries at most five keys                   |
 | `require-blank-line-between-form-fields` | Direct children of a `<form>` are separated by a blank line |
 
-mojica's fifth rule, `prefer-generated-image-msw-handler`, is not ported. It matches the literal
-string `http.post("*/images"`, which is mojica's image-generation endpoint; profile-hub has no
-equivalent concept for it to protect.
+`prefer-generated-image-msw-handler` is inert until the API gains an image endpoint, which is v2
+work. Turn on orval's mock output in the same change that adds the endpoint, so the generated
+handler the rule points at exists.
 
 ## Architectural boundaries
 
@@ -44,7 +45,7 @@ equivalent concept for it to protect.
 - nothing may import `app/`
 
 The shared layer covers
-`src/{api,assets,components,hooks,i18n,images,lib,models,providers,schemas,styles,theme,types,utils,tests}`.
+`src/{api,assets,components,hooks,images,lib,models,providers,schemas,styles,theme,types,utils,tests}`.
 A directory outside that list is unclassified, and an unclassified directory is not checked at all —
 so adding a new top-level directory under `src/` means adding it here too.
 

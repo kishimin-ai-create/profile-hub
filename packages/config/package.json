@@ -13,8 +13,8 @@
     "./tsconfig/react": "./tsconfig/react.json"
   },
   "scripts": {
-    "test": "node --test eslint/rules.test.mjs eslint/repository-rules.test.mjs limits/limits.test.mjs",
-    "test:small": "node --test eslint/rules.test.mjs eslint/repository-rules.test.mjs limits/limits.test.mjs",
+    "test": "node --test eslint/rules.test.mjs eslint/repository-rules.test.mjs limits/limits.test.mjs acceptance-review/acceptance-review.test.mjs",
+    "test:small": "node --test eslint/rules.test.mjs eslint/repository-rules.test.mjs limits/limits.test.mjs acceptance-review/acceptance-review.test.mjs",
     "test:medium": "echo \"no medium tests\"",
     "test:large": "echo \"no large tests\"",
     "lint": "echo \"config package is linted by its consumers\"",

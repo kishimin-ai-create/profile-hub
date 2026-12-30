@@ -1,0 +1,148 @@
+name: Acceptance review
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push replaces the run of the last one, but nothing cancels the upload.
+  group: acceptance-review-${{ github.ref }}-${{ github.event.action == 'closed' }}
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
+env:
+  BUN_VERSION: "1.3.13"
+  MERGED: ${{ github.event.pull_request.merged }}
+
+jobs:
+  scenarios:
+    name: Scenarios in three browsers
+    # Secrets are not available to forks, and an abandoned pull request has nothing to publish.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && (github.event.action !=
+      'closed' || github.event.pull_request.merged)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The features of this pull request, or all of them if it changes what they run on.
+      - name: Choose the features to show
+        id: choose
+        run: |
+          gh pr diff "$NUMBER" --name-only > changed.txt
+          own=$(grep -E '^acceptance/features/.+\.feature$' changed.txt | while read -r file; do [ -f "$file" ] && echo "$file"; done || true)
+          show=$own
+          if [ -z "$show" ] && grep -qE '^(acceptance/steps|apps|packages/(types|ui|utils))/' changed.txt; then
+            show=$(git ls-files 'acceptance/features/*.feature')
+          fi
+          rm changed.txt
+          { echo "own<<END"; echo "$own"; echo "END"; echo "show<<END"; echo "$show"; echo "END"; } >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+
+      - name: See whether this push changes the features
+        id: news
+        run: |
+          if [ "$ACTION" = "synchronize" ] && git diff --quiet "$BEFORE" "$AFTER" -- acceptance/features 2>/dev/null; then
+            echo "features=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "features=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+
+      - name: Send the features to Discord
+        if:
+          env.MERGED != 'true' && steps.choose.outputs.own != '' && steps.news.outputs.features ==
+          'true'
+        run: |
+          mapfile -t features <<< "$FEATURES"
+          node packages/config/acceptance-review/notify-features.mjs "${features[@]}"
+        env:
+          FEATURES: ${{ steps.choose.outputs.own }}
+          ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.choose.outputs.show != ''
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies, browsers and ffmpeg
+        if: steps.choose.outputs.show != ''
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium firefox webkit
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+
+      - name: Run the scenarios
+        id: scenarios
+        if: steps.choose.outputs.show != ''
+        run: bun run test:scenarios
+
+      # A failure is worth watching too, but only a success is published.
+      - name: Make one video of the three browsers
+        id: video
+        if:
+          ${{ !cancelled() && steps.choose.outputs.show != '' && steps.scenarios.outcome !=
+          'skipped' }}
+        run: |
+          mapfile -t features <<< "$FEATURES"
+          node packages/config/acceptance-review/make-video.mjs test-results/report.json acceptance-video "${features[@]}"
+        env:
+          FEATURES: ${{ steps.choose.outputs.show }}
+          FONT_FILE: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+
+      - name: Keep the video
+        if: ${{ !cancelled() && steps.video.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-video
+          path: acceptance-video/acceptance.mp4
+          retention-days: 14
+
+      # Not for a draft, whose every push would send another one.
+      - name: Send the video to Discord
+        if:
+          ${{ !cancelled() && !github.event.pull_request.draft && env.MERGED != 'true' &&
+          steps.video.outcome == 'success' }}
+        run: node packages/config/acceptance-review/notify-video.mjs acceptance-video
+        env:
+          ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}
+
+      # The comment is what keeps a rerun from publishing a second video.
+      - name: Publish on YouTube
+        if: env.MERGED == 'true' && steps.video.outcome == 'success'
+        run: |
+          if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
+            echo "::warning::YOUTUBE_REFRESH_TOKEN is not set, so the video was not published."
+            exit 0
+          fi
+          if gh pr view "$NUMBER" --json comments --jq '.comments[].body' | grep -q 'acceptance-video:published'; then
+            echo "Already published"
+            exit 0
+          fi
+          address=$(node packages/config/acceptance-review/upload-youtube.mjs acceptance-video)
+          gh pr comment "$NUMBER" --body "Acceptance tests on video: $address <!-- acceptance-video:published -->"
+          node packages/config/acceptance-review/notify-video.mjs acceptance-video "$address"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}

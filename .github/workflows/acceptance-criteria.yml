@@ -1,0 +1,41 @@
+name: Acceptance criteria to Discord
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  # Sends the criteria of every open issue.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  notify:
+    name: Send the criteria
+    # The repository is public, so only issues of its members reach the channel.
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(fromJSON('["OWNER", "MEMBER",
+      "COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: List the open issues
+        if: github.event_name == 'workflow_dispatch'
+        run:
+          gh api --paginate --slurp
+          "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" | jq add >
+          "$RUNNER_TEMP/issues.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Send to Discord
+        run: |
+          touch "$RUNNER_TEMP/issues.json"
+          node packages/config/acceptance-review/notify-criteria.mjs < "$RUNNER_TEMP/issues.json"
+        env:
+          ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}

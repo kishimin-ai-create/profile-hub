@@ -35,6 +35,7 @@ export const repositoryConfig = [
       "**/storybook-static/**",
       "**/playwright-report/**",
       "**/test-results/**",
+      "**/.features-gen/**",
       "**/public/mockServiceWorker.js",
       "**/src/{gen,models}/**",
       "**/src/api/endpoints/**",
@@ -47,7 +48,7 @@ export const repositoryConfig = [
     rules: { "repository/limit-comment-lines": "error" },
   },
   {
-    files: ["**/*.{test,spec}.{js,mjs,ts,tsx}"],
+    files: ["**/*.{test,spec}.{js,mjs,ts,tsx}", "acceptance/steps/**/*.ts"],
     rules: { "no-restricted-syntax": ["error", ...logicInTests] },
   },
   {
@@ -55,7 +56,7 @@ export const repositoryConfig = [
     rules: { "no-restricted-syntax": ["error", ...documentsAndSettings] },
   },
   {
-    files: ["acceptance/**/*.{test,spec}.{js,mjs,ts,tsx}"],
+    files: ["acceptance/**/*.{test,spec}.{js,mjs,ts,tsx}", "acceptance/steps/**/*.ts"],
     rules: { "no-restricted-syntax": ["error", ...logicInTests, ...documentsAndSettings] },
   },
   {

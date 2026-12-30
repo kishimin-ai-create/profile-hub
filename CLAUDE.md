@@ -6,25 +6,34 @@
 
 過去のプロジェクトで、AT とコメントが増えすぎた。反省を書いただけでは次も繰り返したので、CI で止める。
 
-| 決まり                                                               | 止める場所                |
-| -------------------------------------------------------------------- | ------------------------- |
-| 1 つの Issue の受け入れ条件は 7 個まで                               | CI（PR が閉じる Issue）   |
-| AT は文書（`.md`）と設定（`.yml`・`.yaml`）を読まない                | `bun run lint:repository` |
-| テストに `if`、三項演算子、`switch`、ループ、`&&`、`\|\|` を書かない | `bun run lint:repository` |
-| コメントは続けて 5 行まで                                            | `bun run lint:repository` |
-| `acceptance/` の補助コードは、テストの行数を超えない                 | `bun run lint:repository` |
+| 決まり                                                               | 止める場所                      |
+| -------------------------------------------------------------------- | ------------------------------- |
+| 1 つの Issue の受け入れ条件は 7 個まで                               | CI（PR が閉じる Issue）         |
+| AT は文書（`.md`）と設定（`.yml`・`.yaml`）を読まない                | `bun run lint:repository`       |
+| テストに `if`、三項演算子、`switch`、ループ、`&&`、`\|\|` を書かない | `bun run lint:repository`       |
+| コメントは続けて 5 行まで                                            | `bun run lint:repository`       |
+| `acceptance/` の補助コードは、シナリオと手順の行数を超えない         | `bun run lint:repository`       |
+| 受け入れ条件と新しい AT は Gherkin で書く                            | CI と `bun run lint:repository` |
 
 上限を上げる、対象から外す、例外を足す変更は、オーナーの承認を得てから行う。
 
 ## 受け入れ条件
 
-- 受け入れ条件の正は、Issue 本文の `## Acceptance criteria` である。
+- 受け入れ条件の正は、Issue 本文の `## Acceptance criteria`
+  である。日本語の Gherkin（`前提`・`もし`・`ならば`）で書き、シナリオ 1 つを 1 個と数える。
+- 書くのは AT で確かめる振る舞いだけにする。Lint、依存の向き、文書などは `## Engineering checks`
+  に分けて書く。
+- Issue を作るか直すと、受け入れ条件が Discord に届く。人が読んで確かめる。
 - AI だけで書かず、着手する前にオーナーと 1 問ずつ詰める。
 - 7 個を超える Issue は、着手する前に分ける。
 
 ## Acceptance Test（AT）
 
-- AT は `acceptance/` に置き、**利用者から見える振る舞いだけ**を確かめる。
+- AT は `acceptance/features/*.feature`
+  に日本語の Gherkin で置き、**利用者から見える振る舞いだけ**を確かめる。手順のコードは
+  `acceptance/steps/` に置く。
+- PR が足した・変えた AT は、Discord に届く。Chromium・Firefox・WebKit で動かした様子も、1 本の動画にして届く。人が見て確かめる。
+- 動画はマージすると YouTube に**公開**される。画面に映るデータは、テスト用に創作したものだけにする。
 - 文言、見た目、設定値、文書の中身は AT にしない。設定値は通常のテスト、文書はレビュー、見た目は VRT と Storybook で確かめる。
 - 確定した AT は、実装を通すために変えない。
 
@@ -37,6 +46,5 @@
 - **実装していない検証役が確かめる。**
   実装した本人とは別のサブエージェントが、受け入れ条件を満たすか、テストが振る舞いを確かめているか、コードに問題が無いかを見る。結果は PR の
   `Independent verification` に書く。
-- **画面を変えた PR は、人が録画を見る。** CI の `E2E recordings` が残した動画を見て、PR の
-  `Recordings` に書く。
+- **画面を変えた PR は、人が録画を見る。** Discord に届いた動画を見て、PR の `Recordings` に書く。
 - テストが通ったことは、手元の報告ではなく CI の結果で判断する。

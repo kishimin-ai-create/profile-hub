@@ -32,9 +32,9 @@ application at once.
 | `limit-props-keys`                       | A `*Props` type carries at most five keys                   |
 | `require-blank-line-between-form-fields` | Direct children of a `<form>` are separated by a blank line |
 
-`prefer-generated-image-msw-handler` is inert until the API gains an image endpoint, which is v2 work.
-Turn on orval's mock output in the same change that adds the endpoint, so the generated handler the
-rule points at exists.
+`prefer-generated-image-msw-handler` is inert until the API gains an image endpoint, which is v2
+work. Turn on orval's mock output in the same change that adds the endpoint, so the generated
+handler the rule points at exists.
 
 ## Architectural boundaries
 

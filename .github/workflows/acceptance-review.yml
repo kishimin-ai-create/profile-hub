@@ -101,6 +101,8 @@ jobs:
             echo "A newer commit has been pushed"
             exit 0
           fi
+          # GitHub starts no workflow for a label that a workflow removes, so the status is reset here.
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state=pending -f description="A new recording is being sent to Discord."
           old=$(gh pr view "$NUMBER" --json comments --jq '.comments[].body' | sed -nE 's/.*acceptance-review:message=([0-9]+).*/\1/p' | tail -n 1)
           new=$(node packages/config/acceptance-review/notify-review.mjs acceptance-video "$old")
           if [ -n "$new" ] && [ "$new" != "$old" ]; then

@@ -13,7 +13,7 @@ describe("features that a pull request shows", () => {
 
   it("shows every feature when it changes only what they run on", () => {
     const changes = ["acceptance/steps/a.ts", "apps/api/src/a.ts", "packages/ui/a.ts"];
-    const shown = changes.map((path) => featuresToShow([path], [visit, edit]));
+    const shown = changes.map((path) => featuresToShow(["README.md", path], [visit, edit]));
     assert.deepEqual(shown, [
       [visit, edit],
       [visit, edit],

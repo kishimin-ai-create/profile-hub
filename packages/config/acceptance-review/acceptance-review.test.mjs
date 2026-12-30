@@ -70,6 +70,7 @@ describe("messages for people", () => {
       reviewMessage(pullRequest, scenes, { page, video: "x", ...options });
     assert.match(messageWith({ waits: true }), /recording: ok[\s\S]*recording: changes/);
     assert.doesNotMatch(messageWith({}), /recording:/);
+    assert.match(messageWith({}), /\n\n動画: x/);
   });
 
   it("keeps one message within what Discord accepts, and says what it left out", () => {

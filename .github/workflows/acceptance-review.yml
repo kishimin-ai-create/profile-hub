@@ -43,7 +43,7 @@ jobs:
       - name: Choose the features to show
         id: choose
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
           show=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
           { echo "show<<END"; echo "$show"; echo "END"; } >> "$GITHUB_OUTPUT"
         env:
@@ -96,6 +96,11 @@ jobs:
           ${{ !cancelled() && !github.event.pull_request.draft && env.MERGED != 'true' &&
           steps.video.outcome == 'success' }}
         run: |
+          # A rerun for an older commit must not put its video in the place of the current one.
+          if [ "$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)" != "$HEAD" ]; then
+            echo "A newer commit has been pushed"
+            exit 0
+          fi
           old=$(gh pr view "$NUMBER" --json comments --jq '.comments[].body' | sed -nE 's/.*acceptance-review:message=([0-9]+).*/\1/p' | tail -n 1)
           new=$(node packages/config/acceptance-review/notify-review.mjs acceptance-video "$old")
           if [ -n "$new" ] && [ "$new" != "$old" ]; then

@@ -68,7 +68,7 @@ const problemOf = ({ name, scenario, isRepeated }, agreed) => {
 };
 
 // Gherkin has more ways to add or skip a step (`*`, `Example:`, `@skip`), so only this is allowed.
-const allowedLine = /^\s*($|#|```|(Feature|Scenario): |(Given|When|Then|And) )/;
+const allowedLine = /^\s*($|#|(Feature|Scenario): |(Given|When|Then|And) )/;
 const unknownLines = ({ name, text }) =>
   text
     .split(/\r?\n/)

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { acceptanceProblems } from "./acceptance-size.mjs";
 import { agreementProblems } from "./agreed-tests.mjs";
+import { criteriaGherkin } from "./gherkin.mjs";
 import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
 const scenario = (index) => `  シナリオ: ${index} つ目\n    前提 a\n    もし b\n    ならば c`;
@@ -158,16 +159,31 @@ describe("acceptance tests agreed with the owner", () => {
   });
 
   it("rejects every line that is not part of an agreed test", () => {
-    const extras = ["    * e", "  Example: e", "  @skip", "  Rule: e", "    | e |", '    """'];
+    const extras = [
+      "    * e",
+      "  Example: e",
+      "  @skip",
+      "  Rule: e",
+      "    | e |",
+      '    """',
+      "    ```",
+    ];
     assert.deepEqual(
       extras.map((extra) => problemsIn(feature("When c", "Then d", extra)).length > 0),
       extras.map(() => true),
     );
   });
 
-  it("accepts comments, blank lines and the fences of an issue", () => {
-    const text = ["```gherkin", "# why", feature("When c", "", "Then d"), "```"].join("\n");
-    assert.deepEqual(problemsIn(text), []);
+  it("accepts comments and blank lines", () => {
+    assert.deepEqual(problemsIn(feature("# why", "When c", "", "Then d")), []);
+  });
+
+  it("takes the criteria of an issue out of their code block, and only out of that", () => {
+    const body = (text) => `## Acceptance criteria\r\n\r\n\`\`\`gherkin\r\n${text}\r\n\`\`\`\r\n`;
+    assert.deepEqual(problemsIn(criteriaGherkin(body(feature("When c", "Then d")))), []);
+    const hidden = body(feature("When c", "```", "Then d", "```"));
+    assert.equal(problemsIn(criteriaGherkin(hidden)).length > 0, true);
+    assert.equal(criteriaGherkin("## Problem"), "");
   });
 
   it("rejects an agreed test that is written twice", () => {

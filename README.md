@@ -203,6 +203,7 @@ Run these from a workspace directory unless stated otherwise.
 | `bun run test`                     | Run the tests                                                     |
 | `bun run test:coverage`            | Run the tests and collect coverage                                |
 | `bun run test:scenarios`           | Run the Gherkin scenarios in every supported browser (root)       |
+| `bun run test:production`          | Run two of them against the released sites (root)                 |
 | `bun run e2e`                      | Run the Playwright end-to-end tests (frontends)                   |
 | `bun run lint`                     | Run `oxlint`, then `eslint`                                       |
 | `bun run lint:repository`          | Check the limits in `CLAUDE.md` (repository root)                 |
@@ -226,6 +227,19 @@ The custom ESLint rules have their own regression suite:
 cd packages/config
 bun run test
 ```
+
+### Tests on production
+
+`.github/workflows/production-tests.yml` runs two of the agreed scenarios against the released
+sites, in every supported browser, and tells Discord when they fail. It never goes back to an
+earlier version. The deployment workflow of #24 has to call it with `secrets: inherit`; until then
+nothing starts it but a person.
+
+| Name                                                            | Kind                | Content                                                      |
+| --------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ |
+| `PUBLIC_WEB_URL`, `ADMIN_WEB_URL`                               | Repository variable | Addresses of the released sites                              |
+| `PRODUCTION_TEST_ADMIN_EMAIL`, `PRODUCTION_TEST_ADMIN_PASSWORD` | Repository secret   | Administrator that exists for this test only                 |
+| `ACCEPTANCE_DISCORD_WEBHOOK_URL`                                | Repository secret   | Where a failure is announced, the same as for a pull request |
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 

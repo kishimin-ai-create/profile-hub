@@ -8,6 +8,7 @@
     "./eslint/react": "./eslint/react.mjs",
     "./oxlint": "./oxlint/oxlintrc.json",
     "./markuplint": "./markuplint/markuplintrc.json",
+    "./property": "./property/setup.mjs",
     "./playwright": "./playwright/browsers.ts",
     "./prettier": "./prettier/index.json",
     "./tsconfig/base": "./tsconfig/base.json",
@@ -15,7 +16,7 @@
   },
   "scripts": {
     "test": "bun run test:small && bun run test:medium",
-    "test:small": "node --test eslint/rules.test.mjs limits/limits.test.mjs acceptance-review/acceptance-review.test.mjs acceptance-review/criteria-page.test.mjs acceptance-review/layout.test.mjs quality/changes.test.mjs quality/gate.test.mjs quality/pull-request-command.test.mjs quality/test-sizes.test.mjs",
+    "test:small": "node --import ./property/setup.mjs --test property/settings.test.mjs acceptance-review/properties.test.mjs eslint/rules.test.mjs limits/limits.test.mjs acceptance-review/acceptance-review.test.mjs acceptance-review/criteria-page.test.mjs acceptance-review/layout.test.mjs quality/changes.test.mjs quality/gate.test.mjs quality/pull-request-command.test.mjs quality/test-sizes.test.mjs",
     "test:medium": "node --test eslint/application-rules.test.mjs eslint/repository-rules.test.mjs eslint/strict.test.mjs quality/pull-request-hook.medium.test.mjs",
     "test:large": "echo \"no large tests\"",
     "lint": "echo \"config package is linted by its consumers\"",
@@ -43,6 +44,7 @@
     "eslint": "^9.39.5"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^10.3.0"
+    "@stryker-mutator/core": "^10.3.0",
+    "fast-check": "^5.0.1"
   }
 }

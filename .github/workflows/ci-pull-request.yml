@@ -104,9 +104,13 @@ jobs:
 
       # The shared config is the only place these rules exist, so a regression
       # here silently weakens every application at once.
+      # fast-check needs Node 22.12.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Run rule regression tests
-        run: bun run test
-        working-directory: packages/config
+        run: bun run --filter './packages/*' test
 
       # These limits run here because this check is already required to merge.
       - name: Check comments, tests and acceptance support code

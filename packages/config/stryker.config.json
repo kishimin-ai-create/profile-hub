@@ -1,7 +1,7 @@
 {
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --test --test-isolation=none \"eslint/rules.test.mjs\" \"limits/*.test.mjs\" \"acceptance-review/*.test.mjs\" \"quality/{changes,gate,pull-request-command,test-sizes}.test.mjs\""
+    "command": "node --import ./property/setup.mjs --test --test-isolation=none \"property/*.test.mjs\" \"eslint/rules.test.mjs\" \"limits/*.test.mjs\" \"acceptance-review/*.test.mjs\" \"quality/{changes,gate,pull-request-command,test-sizes}.test.mjs\""
   },
   "reporters": ["clear-text", "json"],
   "jsonReporter": {

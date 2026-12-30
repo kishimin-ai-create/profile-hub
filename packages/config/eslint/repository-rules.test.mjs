@@ -47,6 +47,21 @@ const logic = {
   "||": "a || b();",
 };
 
+describe("property-based tests", () => {
+  it("rejects a property nobody waits for, because it would pass whatever happens", async () => {
+    assert.deepEqual(await ruleIdsFor("fc.assert(a);", "a.small.test.ts"), [
+      "no-restricted-syntax",
+    ]);
+    assert.deepEqual(await ruleIdsFor("fc.assert(a);", "a.test.mjs"), ["no-restricted-syntax"]);
+  });
+
+  it("accepts one that is awaited or returned", async () => {
+    const code =
+      "export const b = async () => { await fc.assert(a); };\nexport const c = () => fc.assert(a);";
+    assert.deepEqual(await ruleIdsFor(code, "a.small.test.ts"), []);
+  });
+});
+
 describe("logic in tests", () => {
   Object.entries(logic).forEach(([name, code]) => {
     it(`rejects ${name} in a test file`, async () => {

@@ -1,4 +1,5 @@
 {
   "extends": "@profile-hub/config/tsconfig/base",
+  "compilerOptions": { "types": ["bun"] },
   "include": ["src"]
 }

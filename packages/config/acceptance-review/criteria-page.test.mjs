@@ -46,8 +46,9 @@ describe("reading criteria", () => {
   it("reads scenarios with their steps and examples", () => {
     assert.deepEqual(parseCriteria(body).scenarios, [
       {
+        feature: "最初のページ",
         name: "開く",
-        english: "Home / Open",
+        key: "Home / Open",
         steps: [
           { keyword: "もし", text: "<ページ> を開く" },
           { keyword: "ならば", text: "表示される" },
@@ -55,8 +56,9 @@ describe("reading criteria", () => {
         examples: [["ページ"], ["入口"], ["<b>趣味</b>"]],
       },
       {
+        feature: "最初のページ",
         name: "戻る",
-        english: undefined,
+        key: undefined,
         steps: [
           { keyword: "前提", text: "開いている" },
           { keyword: "かつ", text: "読み終えている" },

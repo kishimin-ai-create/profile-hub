@@ -5,7 +5,10 @@ on:
     types: [opened, edited, closed, reopened]
   push:
     branches: [main]
-    paths: ["packages/config/acceptance-review/**", "packages/config/limits/**"]
+    paths:
+      - "docs/acceptance-criteria/**"
+      - "packages/config/acceptance-review/**"
+      - "packages/config/limits/**"
   # Rebuilds the page, and sends the criteria of every open issue.
   workflow_dispatch:
 
@@ -54,28 +57,29 @@ jobs:
 
   notify:
     name: Send the criteria
-    # The repository is public, so only issues of its members reach the channel.
-    if: >-
-      github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' &&
-      github.event.action != 'closed' && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
-      github.event.issue.author_association))
+    # After the page, which the messages link to. Issues are in English, so what people get
+    # follows the Japanese in docs/acceptance-criteria/ja.
+    needs: page
+    if: github.event_name != 'issues'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: List the open issues
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" | jq add > "$RUNNER_TEMP/issues.json"
-        env:
-          GH_TOKEN: ${{ github.token }}
+        with:
+          fetch-depth: 0
 
       - name: Send to Discord
         run: |
-          touch "$RUNNER_TEMP/issues.json"
-          node packages/config/acceptance-review/notify-criteria.mjs < "$RUNNER_TEMP/issues.json"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            numbers=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&direction=asc&per_page=100" --jq '.[] | select(.pull_request | not) | .number')
+          else
+            numbers=$(git diff --name-only --diff-filter=AMR "$BEFORE" "$GITHUB_SHA" -- docs/acceptance-criteria/ja | sed -nE 's#.*/([0-9]+)\.md$#\1#p' | sort -n)
+          fi
+          # shellcheck disable=SC2086 -- one argument for each number
+          node packages/config/acceptance-review/notify-criteria.mjs $numbers
         env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}

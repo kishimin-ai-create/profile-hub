@@ -1,51 +1,8 @@
-import { criteriaSection } from "../limits/issue-criteria.mjs";
+import { parseCriteria } from "../limits/gherkin.mjs";
 
-const keywords = /^\s*(前提|もし|ならば|かつ|しかし|ただし|但し|Given|When|Then|And|But)\s*(.+)$/;
-const scenarioLine =
-  /^\s*(?:シナリオ(?:アウトライン|テンプレート|テンプレ)?|Scenario(?: Outline| Template)?):\s*(.+)$/;
-const cells = (line) =>
-  line
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((cell) => cell.trim());
+export { parseCriteria };
 
-const scenariosIn = (section) => {
-  const scenarios = [];
-  // Steps before the first scenario are the background, which holds for all of them.
-  const background = [];
-  for (const line of section.split("\n")) {
-    const name = scenarioLine.exec(line)?.[1];
-    const step = keywords.exec(line);
-    if (name) {
-      scenarios.push({ name, steps: [...background], examples: [] });
-    } else if (step) {
-      (scenarios.at(-1)?.steps ?? background).push({ keyword: step[1], text: step[2] });
-    } else if (/^\s*\|/.test(line)) {
-      scenarios.at(-1)?.examples.push(cells(line));
-    }
-  }
-  return scenarios;
-};
-
-const checksIn = (body) => {
-  const [, section = ""] =
-    /^## Engineering checks *\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(body) ?? [];
-  return [...section.matchAll(/^\s*[-*] \[([ xX])\] (.+)$/gm)].map(([, mark, text]) => ({
-    text,
-    done: mark !== " ",
-  }));
-};
-
-export const parseCriteria = (body) => {
-  const text = (body ?? "").replaceAll("\r", "");
-  return { scenarios: scenariosIn(criteriaSection(text)), checks: checksIn(text) };
-};
-
-export const japaneseTitle = ({ title, body }) =>
-  /<!-- *title-ja: *(.+?) *-->/.exec(body ?? "")?.[1] ??
-  /^\s*(?:機能|フィーチャ): *(.+?)\s*$/m.exec(criteriaSection(body))?.[1] ??
-  title;
+export const titleOf = (text) => /^# (.+)$/m.exec(text)?.[1];
 
 const escape = (text) =>
   text
@@ -106,12 +63,15 @@ const scenarioBlock = ({ name, steps, examples }) => {
   return `<li><h4>${inline(name)}</h4><dl>${rows.join("")}</dl>${examples.length > 1 ? examplesTable(examples) : ""}</li>`;
 };
 
+const untranslated = "<p>日本語訳がまだありません。</p>";
+
 const issueBlock = (issue) => {
-  const { scenarios, checks } = parseCriteria(issue.body);
+  const { scenarios, checks } = parseCriteria(issue.text);
   const state = issue.state === "closed" ? "<b>完了</b>" : "";
   return `<article id="issue-${issue.number}">
-<h3>${inline(japaneseTitle(issue))} ${state}</h3>
-<p><a href="${escape(issue.html_url)}">Issue #${issue.number} を開く</a></p>
+<h3>${inline(issue.title)} ${state}</h3>
+<p><a href="${escape(issue.html_url)}">Issue #${issue.number} を開く（英語）</a></p>
+${issue.isTranslated ? "" : untranslated}
 ${scenarios.length > 0 ? `<ol>${scenarios.map(scenarioBlock).join("")}</ol>` : ""}
 ${checks.length > 0 ? `<details${scenarios.length === 0 ? " open" : ""}><summary>開発で確かめること（${checks.length}）</summary><ul>${checks.map(({ text, done }) => `<li class="${done ? "done" : ""}">${inline(text)}</li>`).join("")}</ul></details>` : ""}
 </article>`;
@@ -175,28 +135,38 @@ field.addEventListener("input",()=>{
 `;
 
 /** One page with the criteria of every issue. It loads nothing, so it also opens as a file. */
-export const criteriaPage = (issues) => {
-  const shown = issues.filter(({ body }) => {
-    const { scenarios, checks } = parseCriteria(body);
-    return scenarios.length + checks.length > 0;
-  });
+export const criteriaPage = (issues, translations) => {
+  const shown = issues
+    .map((issue) => {
+      const translation = translations.get(issue.number);
+      return {
+        ...issue,
+        text: translation ?? issue.body,
+        title: titleOf(translation ?? "") ?? issue.title,
+        isTranslated: translation !== undefined,
+      };
+    })
+    .filter(({ text }) => {
+      const { scenarios, checks } = parseCriteria(text);
+      return scenarios.length + checks.length > 0;
+    });
   const groups = groupsOf(issues)
     .map(({ name, numbers }) => ({
       name,
       members: numbers.flatMap((number) => shown.filter((issue) => issue.number === number)),
     }))
     .filter(({ members }) => members.length > 0);
-  const count = shown.reduce((sum, { body }) => sum + parseCriteria(body).scenarios.length, 0);
+  const count = shown.reduce((sum, { text }) => sum + parseCriteria(text).scenarios.length, 0);
   const index = groups.map(
     ({ name, members }) =>
-      `<h2>${name}</h2>${members.map((issue) => `<a href="#issue-${issue.number}">${inline(japaneseTitle(issue))}</a>`).join("")}`,
+      `<h2>${name}</h2>${members.map((issue) => `<a href="#issue-${issue.number}">${inline(issue.title)}</a>`).join("")}`,
   );
   const sections = groups.map(
     ({ name, members }) => `<section><h2>${name}</h2>${members.map(issueBlock).join("")}</section>`,
   );
   return `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>profile-hub 受け入れ条件</title><style>${style}</style></head><body>
-<header><h1>profile-hub 受け入れ条件</h1><p>できあがったときに、どう動けばよいかの一覧です。全部で ${count} 件の場面があります。おかしい所があれば、その Issue にコメントしてください。</p><input id="search" type="search" placeholder="言葉で絞り込む（例: ログイン）" aria-label="言葉で絞り込む"></header>
+<header><h1>profile-hub 受け入れ条件</h1><p>できあがったときに、どう動けばよいかの一覧です。全部で ${count} 件の場面があります。おかしい所があれば、Claude に日本語で伝えてください。</p><input id="search" type="search" placeholder="言葉で絞り込む（例: ログイン）" aria-label="言葉で絞り込む"></header>
 <div class="page"><nav aria-label="目次">${index.join("")}</nav><main>${sections.join("")}<p id="none" hidden>当てはまるものがありません。</p></main></div>
 <script>${script}</script></body></html>
 `;

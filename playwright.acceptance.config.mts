@@ -8,7 +8,6 @@ const size = { width: 1280, height: 720 };
 const testDir = defineBddConfig({
   features: "acceptance/features/**/*.feature",
   steps: "acceptance/steps/**/*.ts",
-  language: "ja",
   // Outside acceptance/, where `bun test ./acceptance` would collect the output.
   outputDir: join(root, ".features-gen"),
 });

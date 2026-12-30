@@ -1,19 +1,13 @@
-/** notify-criteria.mjs: sends the criteria of the event's issue, or of the issues on stdin. */
-import { readFileSync } from "node:fs";
-
-import { criteriaSection } from "../limits/issue-criteria.mjs";
+/** notify-criteria.mjs <issue number> ...: sends the Japanese criteria of the issues. */
 import { sendToDiscord } from "./discord.mjs";
 import { criteriaMessages } from "./messages.mjs";
+import { readTranslations } from "./translations.mjs";
 
-const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-const before = event.changes?.body?.from;
-const isUnchanged =
-  event.action === "edited" &&
-  criteriaSection(before ?? event.issue.body) === criteriaSection(event.issue.body);
+const translations = readTranslations();
+const messages = process.argv
+  .slice(2)
+  .map(Number)
+  .filter((number) => translations.has(number))
+  .flatMap((number) => criteriaMessages(number, translations.get(number), process.env.PAGE_URL));
 
-const fromInput = () => JSON.parse(readFileSync(0, "utf8")).filter((issue) => !issue.pull_request);
-const issues = event.issue ? [event.issue] : fromInput();
-
-const messages = issues.flatMap((issue) => criteriaMessages(issue, process.env.PAGE_URL));
-
-await sendToDiscord(isUnchanged ? [] : messages);
+await sendToDiscord(messages);

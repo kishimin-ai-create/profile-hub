@@ -7,11 +7,15 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { chapters, scenesOf, wrap } from "./scenes.mjs";
+import { chapters, inJapanese, scenesOf, wrap } from "./scenes.mjs";
+import { readTranslations, translatedScenarios } from "./translations.mjs";
 
 const [, , reportFile, output, ...features] = process.argv;
 const holdSeconds = 1.5;
-const scenes = scenesOf(JSON.parse(readFileSync(reportFile, "utf8")), features);
+const translated = translatedScenarios(readTranslations());
+const scenes = scenesOf(JSON.parse(readFileSync(reportFile, "utf8")), features).map((scene) =>
+  inJapanese(scene, translated),
+);
 mkdirSync(output, { recursive: true });
 // ffmpeg reads every file by a plain name from here, which avoids escaping paths in filters.
 copyFileSync(process.env.FONT_FILE, join(output, "font"));

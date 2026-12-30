@@ -1,4 +1,5 @@
-import { japaneseTitle, parseCriteria } from "./criteria-page.mjs";
+import { parseCriteria, scenariosIn } from "../limits/gherkin.mjs";
+import { titleOf } from "./criteria-page.mjs";
 
 // Discord refuses longer messages.
 const maximumLength = 2000;
@@ -35,21 +36,41 @@ const heading = (kind, { number, title, html_url: url }) =>
   `**profile-hub ${kind} #${number} ${title}**\n<${url}>`;
 
 /** The names of the scenarios. The page has their steps, which are hard to read in a chat. */
-export const criteriaMessages = (issue, page) => {
-  const { scenarios } = parseCriteria(issue.body);
-  const title = `**受け入れ条件 #${issue.number} ${japaneseTitle(issue)}**`;
-  const names = scenarios.map(({ name }) => `- ${name}`);
-  return scenarios.length === 0
+export const criteriaMessages = (number, translation, page) => {
+  const names = parseCriteria(translation).scenarios.map(({ name }) => `- ${name}`);
+  const title = `**受け入れ条件 #${number} ${titleOf(translation)}**`;
+  return names.length === 0
     ? []
-    : splitMessage([title, ...names, `くわしく見る: <${page}#issue-${issue.number}>`].join("\n"));
+    : splitMessage([title, ...names, `くわしく見る: <${page}#issue-${number}>`].join("\n"));
 };
 
-export const featureMessages = (pullRequest, features) =>
+const scenarioText = ({ name, steps, examples }, note = "") =>
+  [
+    `**${name}**${note}`,
+    ...steps.map(({ keyword, text }) => `> ${keyword} ${text}`),
+    ...(examples.length > 1
+      ? [
+          `> 例: ${examples
+            .slice(1)
+            .map((row) => row.join("・"))
+            .join("、")}`,
+        ]
+      : []),
+  ].join("\n");
+
+/** The scenarios of the features of a pull request, in Japanese as far as they are translated. */
+export const featureMessages = (pullRequest, features, translated) =>
   splitMessage(
     [
       heading("受け入れテスト PR", pullRequest),
-      ...features.map(({ path, text }) => `\`${path}\`\n\`\`\`gherkin\n${text.trim()}\n\`\`\``),
-    ].join("\n"),
+      ...features
+        .flatMap((text) => scenariosIn(text))
+        .map((scenario) =>
+          translated.has(scenario.key)
+            ? scenarioText(translated.get(scenario.key))
+            : scenarioText(scenario, "（日本語訳がありません）"),
+        ),
+    ].join("\n\n"),
   );
 
 export const videoMessages = (pullRequest, scenes, where) => {

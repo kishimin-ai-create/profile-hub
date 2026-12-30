@@ -64,9 +64,11 @@ describe("translation of the criteria", () => {
   const japanese = (...names) =>
     [
       "## Acceptance criteria",
+      "```gherkin",
       "# en: Home",
       "機能: 最初",
       ...names.flatMap((name) => [`# en: ${name}`, "シナリオ: 場面", "もし x"]),
+      "```",
     ].join("\n");
 
   it("accepts a translation of every scenario", () => {

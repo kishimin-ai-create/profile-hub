@@ -8,12 +8,14 @@ import { translatedScenarios } from "./translations.mjs";
 const translation = [
   "# 最初のページを作る",
   "## Acceptance criteria",
+  "```gherkin",
   "# en: Home",
   "機能: 最初のページ",
   "# en: Open",
   "シナリオ: 開く",
   "もし 開く",
   "ならば 見える",
+  "```",
   "## Notes",
   "y",
 ].join("\n");

@@ -3,13 +3,11 @@ const specsIn = (suite, titles) => [
   ...(suite.suites ?? []).flatMap((child) => specsIn(child, [...titles, child.title])),
 ];
 
-const withSpace = (step) => step.replace(/^(前提|もし|ならば|かつ|しかし|ただし|但し)\s*/, "$1 ");
-
 const sceneOf = ({ title, tests }) => {
   const runs = tests.map(({ projectName, results }) => ({ projectName, ...results.at(-1) }));
   return {
     title,
-    steps: (runs[0].steps ?? []).map((step) => withSpace(step.title)),
+    steps: (runs[0].steps ?? []).map((step) => step.title),
     passed: runs.every(({ status }) => status === "passed"),
     clips: runs.flatMap(({ projectName, attachments }) =>
       attachments
@@ -35,6 +33,19 @@ export const scenesOf = ({ suites }, features) =>
     })
     .flatMap((suite) => mergeBrowsers(specsIn(suite, [])))
     .map(sceneOf);
+
+/** Shows a scene in Japanese, with the number of the example if it is one of an outline. */
+export const inJapanese = (scene, translated) => {
+  const [, key, example] = /^(.*?)(?: \/ Example #(\d+))?$/.exec(scene.title);
+  const scenario = translated.get(key);
+  return scenario === undefined
+    ? scene
+    : {
+        ...scene,
+        title: `${scenario.feature} / ${scenario.name}${example ? `（${example}）` : ""}`,
+        steps: scenario.steps.map(({ keyword, text }) => `${keyword} ${text}`),
+      };
+};
 
 const clock = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

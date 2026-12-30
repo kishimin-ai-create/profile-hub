@@ -1,25 +1,9 @@
+import { criteriaSection, parseCriteria } from "./gherkin.mjs";
+
 const maximumCriteria = 7;
 
 const isScenario = (line) =>
   /^\s*(Scenario( Outline| Template)?|シナリオ(アウトライン|テンプレート|テンプレ)?):/.test(line);
-
-export const criteriaSection = (body) => {
-  const lines = (body ?? "").split(/\r?\n/);
-  const start = lines.findIndex((line) => /^#{2,3} +acceptance criteria\s*$/i.test(line));
-  if (start === -1) {
-    return "";
-  }
-  const level = lines[start].indexOf(" ");
-  const section = lines.slice(start + 1);
-  const isNextSection = (line) => /^#+ /.test(line) && line.indexOf(" ") <= level;
-  // `# language: ja` inside the code block looks like a heading.
-  const fences = (index) => section.slice(0, index).filter((line) => /^\s*```/.test(line)).length;
-  const end = section.findIndex((line, index) => isNextSection(line) && fences(index) % 2 === 0);
-  return section
-    .slice(0, end === -1 ? undefined : end)
-    .join("\n")
-    .trim();
-};
 
 export const countCriteria = (body) => criteriaSection(body).split("\n").filter(isScenario).length;
 
@@ -38,3 +22,22 @@ const problemsOf = ({ number, body }) => {
 };
 
 export const criteriaProblems = (issues) => issues.flatMap(problemsOf);
+
+const keysOf = (body) => parseCriteria(body).scenarios.map(({ key }) => key);
+
+/** People read the criteria in Japanese, so each scenario needs a translation, and no other. */
+export const translationProblems = (issues, translations) =>
+  issues.flatMap(({ number, body }) => {
+    const originals = keysOf(body);
+    const translated = keysOf(translations.get(number));
+    const missing = originals.filter((key) => !translated.includes(key));
+    const extra = translated.filter((key) => !originals.includes(key));
+    return originals.length === 0
+      ? []
+      : [
+          ...missing.map((key) => `Issue #${number} has no Japanese for "${key}".`),
+          ...extra.map(
+            (key) => `The Japanese of issue #${number} has "${key}", which the issue has not.`,
+          ),
+        ];
+  });

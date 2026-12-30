@@ -49,7 +49,7 @@ jobs:
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           FEATURES=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
           LABELS=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name')
-          SENT_AT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent") | .updated_at')
+          SENT_AT=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent" and .state == "success") | .updated_at')
           gh api --paginate "$ISSUE/events?per_page=100" --jq '.[] | select(.event == "labeled" and .label.name == "recording: ok") | .created_at' > "$RUNNER_TEMP/accepted.txt"
           ACCEPTED_AT=$(tail -n 1 "$RUNNER_TEMP/accepted.txt")
           export FEATURES LABELS SENT_AT ACCEPTED_AT

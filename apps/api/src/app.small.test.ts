@@ -134,6 +134,7 @@ describe("the API", () => {
         schemas: {
           Health: { required: ["status"], properties: { status: { const: "healthy" } } },
           Administrator: { required: ["email"] },
+          Project: { required: expect.arrayContaining(["name", "displayOrder"]) },
           Error: {
             properties: {
               error: {

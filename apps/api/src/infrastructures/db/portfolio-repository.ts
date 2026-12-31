@@ -32,10 +32,7 @@ export const createPortfolioRepository = (database: DrizzleD1Database): Portfoli
   remove: (id) => database.delete(portfolios).where(eq(portfolios.id, id)).returning(columns).get(),
   reorder: async (ids) => {
     const [first, ...others] = ids.map((id, index) =>
-      database
-        .update(portfolios)
-        .set({ displayOrder: index + 1 })
-        .where(eq(portfolios.id, id)),
+      database.update(portfolios).set({ displayOrder: index }).where(eq(portfolios.id, id)),
     );
     if (first !== undefined) {
       await database.batch([first, ...others]);

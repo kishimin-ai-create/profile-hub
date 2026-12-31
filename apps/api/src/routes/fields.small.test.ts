@@ -6,10 +6,10 @@ import { displayOrder, idParameter, requiredText, webAddress } from "./fields";
 const isAccepted = (value: unknown) => webAddress.safeParse(value).success;
 
 describe("webAddress", () => {
-  test("accepts every address of the web and leads to the same place", async () => {
+  test("accepts every address of the web and writes it out in full", async () => {
     await fc.assert(
       fc.property(fc.webUrl({ withQueryParameters: true, withFragments: true }), (url) => {
-        expect(new URL(webAddress.parse(url)).href).toBe(new URL(url).href);
+        expect(webAddress.parse(url)).toBe(new URL(url).href);
       }),
     );
   });

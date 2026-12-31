@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "profile-hub-api",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "profile-hub",
+      "migrations_dir": "drizzle",
+    },
+  ],
+}

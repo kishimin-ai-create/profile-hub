@@ -1,3 +1,7 @@
-import { createDrizzleConfig } from "./drizzle.config.factory";
+import { defineConfig } from "drizzle-kit";
 
-export default createDrizzleConfig();
+export default defineConfig({
+  dialect: "sqlite",
+  out: "./drizzle",
+  schema: "./src/infrastructures/db/schema.ts",
+});

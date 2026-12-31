@@ -1,0 +1,71 @@
+# API specification
+
+The API is built with Hono and runs on Cloudflare Workers. The OpenAPI document that it generates
+has the exact schemas.
+
+## Public
+
+| Method | Path                                               | Returns                                               |
+| ------ | -------------------------------------------------- | ----------------------------------------------------- |
+| `GET`  | `/api/public/profile`                              | Profile, skills, and contact links grouped by section |
+| `GET`  | `/api/public/portfolio?section=engineering\|hobby` | Projects of that section                              |
+| `GET`  | `/api/public/favourites`                           | Favourites                                            |
+
+`section` is required. A missing or unknown value is a 400.
+
+## Authentication
+
+| Method | Path                      | Purpose                         |
+| ------ | ------------------------- | ------------------------------- |
+| `POST` | `/api/admin/auth/login`   | Sign in and establish a session |
+| `POST` | `/api/admin/auth/refresh` | Refresh the session             |
+| `POST` | `/api/admin/auth/logout`  | End the session                 |
+| `GET`  | `/api/admin/auth/me`      | The current administrator       |
+
+- The browser stretches the password with PBKDF2-SHA256, at least 600,000 rounds, with a salt
+  derived from the email address. It sends only the 256-bit result.
+- The API stores a salted hash of that result and compares in constant time.
+- The session is a JWT in a cookie. It expires, and it is rejected after signing out. The console
+  forwards `/api` to the API, so the cookie belongs to the console.
+- Failed attempts and revoked sessions are kept in the database, because nothing in memory survives
+  between requests.
+
+## Admin
+
+All of these need a session, and so does everything under Authentication except signing in.
+
+| Resource                          | Endpoints                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Projects                          | `GET`, `POST` `/api/admin/portfolio`; `GET`, `PUT`, `DELETE` `/api/admin/portfolio/:id`; `PATCH` `/api/admin/portfolio/order` |
+| Profile                           | Read and update                                                                                                               |
+| Skills, contact links, favourites | List, create, update, delete, reorder                                                                                         |
+
+The list of projects can be filtered by section, and `order` applies to one section.
+
+## Health
+
+The API answers a health check without authentication.
+
+## Input
+
+| Field                                  | Rule                                                              |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `section`                              | Required, `engineering` or `hobby`                                |
+| `name`, `summary` of a project         | Required, with a maximum length                                   |
+| `technologies`                         | Required, a list with at least one entry; also returned as a list |
+| `repositoryUrl`, `demoUrl`, `imageUrl` | Optional, `http` or `https`                                       |
+| Avatar of the profile                  | `http` or `https`                                                 |
+| Link of a favourite                    | Required, `http` or `https`                                       |
+| URL of a contact link                  | Required, `http` or `https`; `mailto` for the email link only     |
+
+## Errors
+
+| Status | When                                                             |
+| ------ | ---------------------------------------------------------------- |
+| 400    | The input is invalid. The answer names each field and the reason |
+| 401    | The admin space is called without a valid session                |
+| 404    | The address or the entry does not exist                          |
+| 429    | There were too many failed sign-ins                              |
+| 500    | Something unexpected failed. The answer has no details           |
+
+All of them share one shape.

@@ -35,6 +35,14 @@ describe("validate", () => {
     });
   });
 
+  test("leaves the field empty when the whole body is wrong", async () => {
+    const response = await send("[]");
+
+    expect(await response.json()).toMatchObject({
+      error: { fields: [{ field: "", reason: expect.any(String) }] },
+    });
+  });
+
   test("answers a body that is no JSON in the same shape", async () => {
     const response = await send("{");
 

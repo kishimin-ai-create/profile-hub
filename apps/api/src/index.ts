@@ -8,7 +8,8 @@ configureSync({
   sinks: { console: getConsoleSink({ formatter: getJsonLinesFormatter() }) },
   loggers: [
     { category: "api", sinks: ["console"], lowestLevel: "info" },
-    { category: ["logtape", "meta"], sinks: ["console"], lowestLevel: "warning" },
+    // Otherwise the library greets every new instance of the Worker in the log.
+    { category: ["logtape", "meta"], sinks: [] },
   ],
 });
 

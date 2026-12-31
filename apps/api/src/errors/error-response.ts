@@ -29,11 +29,11 @@ const unexpected: z.infer<typeof errorSchema> = {
   error: { code: "unexpected", message: "Something went wrong.", fields: [] },
 };
 
-// Hono throws this for a body that is no JSON at all.
-const isUnreadableBody = (error: Error) => error instanceof HTTPException && error.status === 400;
-
+// Hono throws an HTTPException for a body that is no JSON at all, and nothing else here does.
 const toApplicationError = (error: Error) =>
-  isUnreadableBody(error) ? new ApplicationError("invalid_input", "The body is invalid.") : error;
+  error instanceof HTTPException
+    ? new ApplicationError("invalid_input", "The body is invalid.")
+    : error;
 
 // The message stays out: that of a failed query contains the values, such as a password hash.
 const framesOf = ({ stack = "" }: Error) =>

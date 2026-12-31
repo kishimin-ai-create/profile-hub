@@ -17,6 +17,9 @@ const appWith = (run: () => Promise<unknown>) => {
   });
   return { app, logs };
 };
+const answers = (schema: string) => ({
+  content: { "application/json": { schema: { $ref: `#/components/schemas/${schema}` } } },
+});
 const works = () => Promise.resolve();
 
 describe("the API", () => {
@@ -100,9 +103,22 @@ describe("the API", () => {
           get: {
             operationId: "getHealth",
             tags: ["Health"],
-            responses: {
-              200: { content: { "application/json": { schema: expect.anything() } } },
-              500: { content: { "application/json": { schema: expect.anything() } } },
+            responses: { 200: answers("Health"), 500: answers("Error") },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Health: { required: ["status"], properties: { status: { const: "healthy" } } },
+          Error: {
+            properties: {
+              error: {
+                required: ["code", "message", "fields"],
+                properties: {
+                  code: { enum: ["invalid_input", "forbidden", "not_found", "unexpected"] },
+                  fields: { items: { required: ["field", "reason"] } },
+                },
+              },
             },
           },
         },

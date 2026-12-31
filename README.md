@@ -55,7 +55,7 @@ product features exist yet.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
-| `apps/api`        | The D1 schema, its migrations and seed data. No routes                     |
+| `apps/api`        | The foundation, the health check, the D1 schema. No product endpoints yet  |
 | `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
 | `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens        |
 | `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
@@ -166,8 +166,14 @@ Open:
 http://localhost:3000
 ```
 
-The administrator console runs on port 3002. The API has no entry point yet, so `bun run dev` in
-`apps/api` has nothing to start.
+The administrator console runs on port 3002 and the API on port 3001. The API needs a `.env` first:
+
+```bash
+cd apps/api
+cp .env.example .env
+bun run db:migrate
+bun run dev
+```
 
 ### Run the Checks
 
@@ -232,11 +238,6 @@ bun run test
 
 ## Troubleshooting
 
-### `bun run dev` exits immediately in `apps/api`
-
-The script runs `src/index.ts`, which does not exist yet. The API entry point and its routes arrive
-with their own issues.
-
 ### `Cannot find type definition file for 'bun-types'`
 
 The installed package is `@types/bun`, which registers the type name `bun`. Use `"types": ["bun"]`
@@ -256,9 +257,8 @@ list in `packages/config/eslint/react.mjs`, or it will be silently exempt from
 
 ### `docker build` fails in `apps/api`
 
-`apps/api/Dockerfile` copies a `bun.lock` that exists only at the repository root, and starts
-`src/index.ts`, which does not exist yet. The applications will run on Cloudflare Workers, so what
-happens to the image is settled in the deployment issue, #24.
+`apps/api/Dockerfile` copies a `bun.lock` that exists only at the repository root. The API runs on
+Cloudflare Workers, and #24 removes the file when nothing uses it any more.
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 

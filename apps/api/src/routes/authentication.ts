@@ -1,10 +1,9 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { describeRoute, resolver } from "hono-openapi";
+import { describeRoute } from "hono-openapi";
 import { z } from "zod";
 
 import { type ApplicationEnvironment } from "../environment";
-import { errorSchema } from "../errors/error-response";
 import { clientAddressOf } from "../middleware/client-address";
 import { type SessionCookie } from "../middleware/session-cookie";
 import { validate } from "../middleware/validate";
@@ -15,6 +14,7 @@ import {
   signIn,
   signOut,
 } from "../usecases/authentication";
+import { answer, failure, unauthenticated } from "./answers";
 
 type Dependencies = Readonly<{ repository: AuthenticationRepository; cookie: SessionCookie }>;
 
@@ -25,12 +25,7 @@ const credentialsSchema = z.object({
 });
 const administratorSchema = z.object({ email: z.string() }).meta({ ref: "Administrator" });
 
-const answer = (description: string, schema: z.ZodType) => ({
-  description,
-  content: { "application/json": { schema: resolver(schema) } },
-});
 const administratorAnswer = answer("The administrator", administratorSchema);
-const unauthenticatedAnswer = answer("Not signed in", errorSchema);
 const tags = ["Authentication"];
 
 const present = ({ email }: Administrator): z.infer<typeof administratorSchema> => ({ email });
@@ -54,9 +49,9 @@ export const signInRoutes = ({ repository, cookie }: Dependencies) =>
       summary: "Sign in",
       responses: {
         200: administratorAnswer,
-        400: answer("The input is invalid", errorSchema),
-        401: answer("The email address or the password is wrong", errorSchema),
-        429: answer("Too many attempts", errorSchema),
+        400: failure("The input is invalid"),
+        401: failure("The email address or the password is wrong"),
+        429: failure("Too many attempts"),
       },
     }),
     validate("json", credentialsSchema),
@@ -80,7 +75,7 @@ export const sessionRoutes = ({ repository, cookie }: Dependencies) =>
         operationId: "getCurrentAdministrator",
         tags,
         summary: "Who is signed in",
-        responses: { 200: administratorAnswer, 401: unauthenticatedAnswer },
+        responses: { 200: administratorAnswer, ...unauthenticated },
       }),
       (context) => context.json(present(context.get("administrator"))),
     )
@@ -90,7 +85,7 @@ export const sessionRoutes = ({ repository, cookie }: Dependencies) =>
         operationId: "refreshSession",
         tags,
         summary: "Let the session last longer",
-        responses: { 200: administratorAnswer, 401: unauthenticatedAnswer },
+        responses: { 200: administratorAnswer, ...unauthenticated },
       }),
       async (context) => {
         await cookie.write(context, context.get("session"));
@@ -103,7 +98,7 @@ export const sessionRoutes = ({ repository, cookie }: Dependencies) =>
         operationId: "signOut",
         tags,
         summary: "End the session",
-        responses: { 204: { description: "Signed out" }, 401: unauthenticatedAnswer },
+        responses: { 204: { description: "Signed out" }, ...unauthenticated },
       }),
       async (context) => {
         await signOut(repository, context.get("session"));

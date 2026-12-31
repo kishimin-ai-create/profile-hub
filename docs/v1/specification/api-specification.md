@@ -51,7 +51,8 @@ All of these need a session, and so does everything under Authentication except 
 | Profile                           | Read and update                                                                                                               |
 | Skills, contact links, favourites | List, create, update, delete, reorder                                                                                         |
 
-The list of projects can be filtered by section, and `order` applies to one section.
+The list of projects can be filtered by section, and `order` applies to one section. It takes every
+entry of the list exactly once: `{ "section": "hobby", "ids": [3, 1, 2] }`.
 
 ## Health
 
@@ -59,15 +60,15 @@ The list of projects can be filtered by section, and `order` applies to one sect
 
 ## Input
 
-| Field                                  | Rule                                                              |
-| -------------------------------------- | ----------------------------------------------------------------- |
-| `section`                              | Required, `engineering` or `hobby`                                |
-| `name`, `summary` of a project         | Required, with a maximum length                                   |
-| `technologies`                         | Required, a list with at least one entry; also returned as a list |
-| `repositoryUrl`, `demoUrl`, `imageUrl` | Optional, `http` or `https`                                       |
-| Avatar of the profile                  | `http` or `https`                                                 |
-| Link of a favourite                    | Required, `http` or `https`                                       |
-| URL of a contact link                  | Required, `http` or `https`; `mailto` for the email link only     |
+| Field                                  | Rule                                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `section`                              | Required, `engineering` or `hobby`                                                           |
+| `name`, `summary` of a project         | Required, at most 100 and 1000 characters                                                    |
+| `technologies`                         | Required, a list of 1 to 50 entries with at most 50 characters each; also returned as a list |
+| `repositoryUrl`, `demoUrl`, `imageUrl` | Optional, `http` or `https`, at most 2000 characters                                         |
+| Avatar of the profile                  | `http` or `https`                                                                            |
+| Link of a favourite                    | Required, `http` or `https`                                                                  |
+| URL of a contact link                  | Required, `http` or `https`; `mailto` for the email link only                                |
 
 ## Errors
 

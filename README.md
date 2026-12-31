@@ -49,20 +49,19 @@ removed, and the configuration, CI workflows, and documents are being rewritten 
 
 ## Project Status
 
-The monorepo, the shared lint baseline, and the CI workflows are in place. The applications
-themselves are scaffolds: each one builds, lints, type checks, and runs its tests, but none of the
-product features exist yet.
+The monorepo, the shared lint baseline, and the CI workflows are in place. The applications are
+being built, starting with the API. Both frontends are still scaffolds without product features.
 
-| Area              | State                                                                       |
-| ----------------- | --------------------------------------------------------------------------- |
-| `apps/api`        | The foundation, the authentication, the D1 schema. No product endpoints yet |
-| `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages              |
-| `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens         |
-| `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base  |
-| `packages/ui`     | Empty on purpose until the design token set is settled                      |
-| Requirements      | None. The predecessor's documents were removed and have no replacement yet  |
-| Deployment        | Nothing configured. `infra/` is a placeholder                               |
-| Container images  | Only `apps/api` has a Dockerfile, and it expects sources that do not exist  |
+| Area              | State                                                                      |
+| ----------------- | -------------------------------------------------------------------------- |
+| `apps/api`        | The authentication and the projects. The other endpoints are missing       |
+| `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
+| `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens        |
+| `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
+| `packages/ui`     | Empty on purpose until the design token set is settled                     |
+| Requirements      | None. The predecessor's documents were removed and have no replacement yet |
+| Deployment        | Nothing configured. `infra/` is a placeholder                              |
+| Container images  | Only `apps/api` has a Dockerfile, and it expects sources that do not exist |
 
 The lint baseline is ported from [mojica](https://github.com/kishimin/mojica); see
 `packages/config/README.md` for what is enforced. The remaining work — the data model, the

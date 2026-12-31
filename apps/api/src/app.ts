@@ -8,11 +8,13 @@ import { type ApplicationEnvironment } from "./environment";
 import { answerErrors } from "./errors/error-response";
 import { createAuthenticationRepository } from "./infrastructures/db/authentication-repository";
 import { createHealthRepository } from "./infrastructures/db/health-repository";
+import { createPortfolioRepository } from "./infrastructures/db/portfolio-repository";
 import { allowOrigins } from "./middleware/allow-origins";
 import { logRequests, type RequestLogger } from "./middleware/log-requests";
 import { createSessionCookie } from "./middleware/session-cookie";
 import { requireAdministrator, sessionRoutes, signInRoutes } from "./routes/authentication";
 import { healthRoutes } from "./routes/health";
+import { adminPortfolioRoutes, publicPortfolioRoutes } from "./routes/portfolio";
 import { type Settings } from "./settings";
 
 type Dependencies = Readonly<{
@@ -32,6 +34,9 @@ export const createApp = ({ database, settings, logger }: Dependencies) => {
 
   app.route("/api/health", healthRoutes(createHealthRepository(database)));
 
+  const portfolio = createPortfolioRepository(database);
+  app.route("/api/public/portfolio", publicPortfolioRoutes(portfolio));
+
   const authentication = {
     repository: createAuthenticationRepository(database),
     cookie: createSessionCookie(settings),
@@ -40,6 +45,7 @@ export const createApp = ({ database, settings, logger }: Dependencies) => {
   app.route("/api/admin/auth", signInRoutes(authentication));
   app.use("/api/admin/*", requireAdministrator(authentication));
   app.route("/api/admin/auth", sessionRoutes(authentication));
+  app.route("/api/admin/portfolio", adminPortfolioRoutes(portfolio));
 
   app.get(
     "/openapi.json",

@@ -23,15 +23,17 @@ const appWith = (run: () => Promise<unknown>) => {
 };
 const works = () => Promise.resolve();
 
-type Answer = { description: string; content?: Record<string, { schema: { $ref: string } }> };
+type Schema = { $ref?: string; items?: { $ref: string } };
+type Answer = { description: string; content?: Record<string, { schema: Schema }> };
 type Operation = { operationId: string; tags: string[]; responses: Record<string, Answer> };
 type Document = { paths: Record<string, Record<string, Operation>> };
 
-const schemaOf = ({ description, content }: Answer) =>
-  String(content?.["application/json"]?.schema.$ref ?? description).replace(
-    "#/components/schemas/",
-    "",
-  );
+/** The name of the schema of an answer, with `[]` for a list. */
+const schemaOf = ({ description, content }: Answer) => {
+  const { $ref, items } = content?.["application/json"]?.schema ?? {};
+  const name = $ref ?? items?.$ref.concat("[]") ?? description;
+  return name.replace("#/components/schemas/", "");
+};
 
 /** The document, and for each route its name, its tags and the schema of each answer. */
 const describeApi = async () => {
@@ -132,6 +134,7 @@ describe("the API", () => {
         schemas: {
           Health: { required: ["status"], properties: { status: { const: "healthy" } } },
           Administrator: { required: ["email"] },
+          Project: { required: expect.arrayContaining(["name", "displayOrder"]) },
           Error: {
             properties: {
               error: {
@@ -153,6 +156,41 @@ describe("the API", () => {
 
     expect(operations).toEqual({
       "get /api/health": ["getHealth", "Health", { 200: "Health", 500: "Error" }],
+      "get /api/public/portfolio": [
+        "listPublicProjects",
+        "Public",
+        { 200: "PublicProject[]", 400: "Error" },
+      ],
+      "get /api/admin/portfolio": [
+        "listProjects",
+        "Portfolio",
+        { 200: "Project[]", 400: "Error", 401: "Error" },
+      ],
+      "post /api/admin/portfolio": [
+        "createProject",
+        "Portfolio",
+        { 201: "Project", 400: "Error", 401: "Error" },
+      ],
+      "patch /api/admin/portfolio/order": [
+        "reorderProjects",
+        "Portfolio",
+        { 204: "Reordered", 400: "Error", 401: "Error" },
+      ],
+      "get /api/admin/portfolio/{id}": [
+        "getProject",
+        "Portfolio",
+        { 200: "Project", 400: "Error", 401: "Error", 404: "Error" },
+      ],
+      "put /api/admin/portfolio/{id}": [
+        "updateProject",
+        "Portfolio",
+        { 200: "Project", 400: "Error", 401: "Error", 404: "Error" },
+      ],
+      "delete /api/admin/portfolio/{id}": [
+        "deleteProject",
+        "Portfolio",
+        { 204: "Deleted", 400: "Error", 401: "Error", 404: "Error" },
+      ],
       "post /api/admin/auth/login": [
         "signIn",
         "Authentication",

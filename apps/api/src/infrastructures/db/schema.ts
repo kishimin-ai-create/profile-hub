@@ -1,8 +1,8 @@
+import { type Section, SECTIONS } from "@profile-hub/types";
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-/** The two public sections, which never mix. */
-export const sections = ["engineering", "hobby"] as const;
+const sections = Object.values(SECTIONS) as [Section, ...Section[]];
 
 const now = sql`(CAST(unixepoch('subsec') * 1000 AS INTEGER))`;
 

@@ -7,11 +7,12 @@ import { TextField } from "@/components/TextField";
 
 const credentialsSchema = z.object({
   email: z
-    .email(({ input }) =>
-      input === ""
-        ? "メールアドレスを入力してください。"
-        : "メールアドレスの形式で入力してください。",
-    )
+    .email({
+      error: ({ input }) =>
+        input === ""
+          ? "メールアドレスを入力してください。"
+          : "メールアドレスの形式で入力してください。",
+    })
     .max(254, "メールアドレスは 254 文字以内で入力してください。"),
   password: z.string().min(1, "パスワードを入力してください。"),
 });

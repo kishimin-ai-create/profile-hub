@@ -120,7 +120,7 @@ describe("a mistake in the form", () => {
     [
       "メールアドレス",
       `${"a".repeat(243)}@example.com{Tab}secret`,
-      "メールアドレスは 254 文字以内で",
+      "メールアドレスは 254 文字以内で入力してください。",
     ],
     ["パスワード", `${email}{Tab}`, "パスワードを入力してください。"],
   ])("in the field %s is shown there, and nothing is sent", async (label, keys, reason) => {

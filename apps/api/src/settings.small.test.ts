@@ -13,7 +13,14 @@ describe("readSettings", () => {
     expect(readSettings(environment)).toEqual({
       jwtSecret: "an-invented-secret-of-32-letters",
       allowedOrigins: ["http://localhost:3000", "https://admin.example.com"],
+      isAdminWebSecure: true,
     });
+  });
+
+  test("knows that the admin site has no HTTPS in development", () => {
+    const local = { ...environment, ADMIN_WEB_ORIGIN: "http://localhost:3002" };
+
+    expect(readSettings(local)).toMatchObject({ isAdminWebSecure: false });
   });
 
   test.each([

@@ -1,4 +1,10 @@
-export type ErrorCode = "invalid_input" | "forbidden" | "not_found";
+export type ErrorCode =
+  | "invalid_input"
+  | "sign_in_failed"
+  | "unauthenticated"
+  | "forbidden"
+  | "not_found"
+  | "too_many_attempts";
 
 export type InvalidField = Readonly<{ field: string; reason: string }>;
 

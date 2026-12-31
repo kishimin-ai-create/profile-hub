@@ -89,3 +89,16 @@ export const socialLinks = sqliteTable(
     check("social_links_section_check", allowedSection),
   ],
 );
+
+/** Failed sign-ins. No content: nothing in the memory of a Worker survives between requests. */
+export const signInAttempts = sqliteTable("sign_in_attempts", {
+  address: text("address").primaryKey(),
+  count: integer("count").notNull(),
+  endsAt: integer("ends_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/** Sessions that ended before their token expired. */
+export const revokedSessions = sqliteTable("revoked_sessions", {
+  id: text("id").primaryKey(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+});

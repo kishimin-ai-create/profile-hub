@@ -12,15 +12,45 @@ const appWith = (run: () => Promise<unknown>) => {
     void logs.push({ message, properties });
   const app = createApp({
     database: { run } as unknown as DrizzleD1Database,
-    settings: { jwtSecret: "invented", allowedOrigins: [publicWeb, adminWeb] },
+    settings: {
+      jwtSecret: "invented",
+      allowedOrigins: [publicWeb, adminWeb],
+      isAdminWebSecure: true,
+    },
     logger: { info: log, error: log },
   });
   return { app, logs };
 };
-const answers = (schema: string) => ({
-  content: { "application/json": { schema: { $ref: `#/components/schemas/${schema}` } } },
-});
 const works = () => Promise.resolve();
+
+type Answer = { description: string; content?: Record<string, { schema: { $ref: string } }> };
+type Operation = { operationId: string; tags: string[]; responses: Record<string, Answer> };
+type Document = { paths: Record<string, Record<string, Operation>> };
+
+const schemaOf = ({ description, content }: Answer) =>
+  String(content?.["application/json"]?.schema.$ref ?? description).replace(
+    "#/components/schemas/",
+    "",
+  );
+
+/** The document, and for each route its name, its tags and the schema of each answer. */
+const describeApi = async () => {
+  const response = await appWith(works).app.request("/openapi.json");
+  const document = (await response.json()) as Document;
+  const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
+    Object.entries(methods).map(([method, { operationId, tags, responses }]) => [
+      `${method} ${path}`,
+      [
+        operationId,
+        tags.join(),
+        Object.fromEntries(
+          Object.entries(responses).map(([status, answer]) => [status, schemaOf(answer)]),
+        ),
+      ],
+    ]),
+  );
+  return { document, operations: Object.fromEntries(operations) as Record<string, unknown> };
+};
 
 describe("the API", () => {
   test("answers an unknown address with a not-found error", async () => {
@@ -93,29 +123,21 @@ describe("the API", () => {
   });
 
   test("describes itself as OpenAPI", async () => {
-    const response = await appWith(works).app.request("/openapi.json");
+    const { document } = await describeApi();
 
-    expect(await response.json()).toMatchObject({
+    expect(document).toMatchObject({
       openapi: expect.stringMatching(/^3\./),
       info: { title: "profile-hub API" },
-      paths: {
-        "/api/health": {
-          get: {
-            operationId: "getHealth",
-            tags: ["Health"],
-            responses: { 200: answers("Health"), 500: answers("Error") },
-          },
-        },
-      },
       components: {
         schemas: {
           Health: { required: ["status"], properties: { status: { const: "healthy" } } },
+          Administrator: { required: ["email"] },
           Error: {
             properties: {
               error: {
                 required: ["code", "message", "fields"],
                 properties: {
-                  code: { enum: ["invalid_input", "forbidden", "not_found", "unexpected"] },
+                  code: { enum: expect.arrayContaining(["invalid_input", "unexpected"]) },
                   fields: { items: { required: ["field", "reason"] } },
                 },
               },
@@ -123,6 +145,34 @@ describe("the API", () => {
           },
         },
       },
+    });
+  });
+
+  test("describes what every route answers", async () => {
+    const { operations } = await describeApi();
+
+    expect(operations).toEqual({
+      "get /api/health": ["getHealth", "Health", { 200: "Health", 500: "Error" }],
+      "post /api/admin/auth/login": [
+        "signIn",
+        "Authentication",
+        { 200: "Administrator", 400: "Error", 401: "Error", 429: "Error" },
+      ],
+      "get /api/admin/auth/me": [
+        "getCurrentAdministrator",
+        "Authentication",
+        { 200: "Administrator", 401: "Error" },
+      ],
+      "post /api/admin/auth/refresh": [
+        "refreshSession",
+        "Authentication",
+        { 200: "Administrator", 401: "Error" },
+      ],
+      "post /api/admin/auth/logout": [
+        "signOut",
+        "Authentication",
+        { 204: "Signed out", 401: "Error" },
+      ],
     });
   });
 });

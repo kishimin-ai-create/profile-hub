@@ -31,9 +31,14 @@ migrations. The Drizzle schema has the exact names of tables and columns.
 
 ## Technical records
 
-Failed sign-in attempts and revoked sessions are kept in the database too, because nothing in the
-memory of a Worker survives between requests. They are part of the authentication
-([#8](https://github.com/kishimin-ai-create/profile-hub/issues/8)) and no content entities.
+Nothing in the memory of a Worker survives between requests, so the authentication
+([#8](https://github.com/kishimin-ai-create/profile-hub/issues/8)) keeps two tables. They hold no
+content.
+
+| Table              | Columns                                | Rows go away                                            |
+| ------------------ | -------------------------------------- | ------------------------------------------------------- |
+| `sign_in_attempts` | `address` (key), `count`, `endsAt`     | After signing in: those of the address and expired ones |
+| `revoked_sessions` | `id` of the session (key), `expiresAt` | After signing out, once expired                         |
 
 ## Writes
 

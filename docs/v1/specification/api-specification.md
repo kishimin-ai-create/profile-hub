@@ -44,7 +44,7 @@ The list of projects can be filtered by section, and `order` applies to one sect
 
 ## Health
 
-The API answers a health check without authentication.
+`GET /api/health` needs no authentication. It succeeds only when the API reaches its database.
 
 ## Input
 
@@ -64,8 +64,19 @@ The API answers a health check without authentication.
 | ------ | ---------------------------------------------------------------- |
 | 400    | The input is invalid. The answer names each field and the reason |
 | 401    | The admin space is called without a valid session                |
+| 403    | A page of a site that is not allowed calls the API               |
 | 404    | The address or the entry does not exist                          |
 | 429    | There were too many failed sign-ins                              |
 | 500    | Something unexpected failed. The answer has no details           |
 
-All of them share one shape.
+All of them share one shape. `fields` is empty unless input is invalid.
+
+```json
+{
+  "error": {
+    "code": "invalid_input",
+    "message": "The input is invalid.",
+    "fields": [{ "field": "name", "reason": "Enter a name" }]
+  }
+}
+```

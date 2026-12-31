@@ -17,7 +17,28 @@ bun run typecheck
 bun run test
 ```
 
-The endpoints are not present yet, so `bun run dev` has nothing to start.
+Start it on <http://localhost:3001>:
+
+```bash
+cp .env.example .env
+bun run dev
+```
+
+`/api/health` tells whether the API works, and `/openapi.json` describes it for the clients that the
+frontends generate with `bun run api:generate`.
+
+## Structure
+
+It runs on Cloudflare Workers, so the application code uses no `Bun.*` API.
+
+| Path                  | Role                                                                     |
+| --------------------- | ------------------------------------------------------------------------ |
+| `src/index.ts`        | Entry point of the Worker                                                |
+| `src/app.ts`          | Middleware and routes                                                    |
+| `src/routes`          | HTTP: validates the request, calls a use case, describes itself          |
+| `src/usecases`        | What the application does, and the repositories it needs                 |
+| `src/infrastructures` | Those repositories on D1                                                 |
+| `src/errors`          | `ApplicationError` for expected failures, and the one shape of an answer |
 
 ## Database
 

@@ -62,6 +62,15 @@ test("linkAddress also accepts an email address, but nothing else", () => {
   expect(isLink(`mailto:${"a".repeat(50)}@example.com?subject=`.padEnd(2001, "a"))).toBe(false);
 });
 
+test("linkAddress refuses any text that is no address, instead of failing", async () => {
+  expect(linkAddress.safeParse("not a url").success).toBe(false);
+  await fc.assert(
+    fc.property(fc.string(), (text) => {
+      expect(() => linkAddress.safeParse(text)).not.toThrow();
+    }),
+  );
+});
+
 test("requiredText leaves out surrounding space and needs something else", () => {
   const text = requiredText(3);
 

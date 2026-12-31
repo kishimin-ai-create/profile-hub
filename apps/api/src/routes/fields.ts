@@ -5,7 +5,7 @@ import { z } from "zod";
 export const webAddress = z.url({ protocol: /^https?$/, normalize: true }).max(2000);
 
 const mailAddress = z
-  .url({ protocol: /^mailto$/, normalize: true })
+  .url({ protocol: /^mailto$/, normalize: true, abort: true })
   .max(2000)
   .refine((url) => z.email().safeParse(new URL(url).pathname).success, "Enter an email address.");
 /** Where a contact link may lead. */

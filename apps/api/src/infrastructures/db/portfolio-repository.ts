@@ -1,8 +1,9 @@
 import { asc, eq } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 
-import { type PortfolioRepository } from "../../usecases/portfolio";
+import { type PortfolioRepository } from "../../usecases/content";
 import { portfolios } from "./schema";
+import { setOrder } from "./set-order";
 
 const columns = {
   id: portfolios.id,
@@ -30,12 +31,8 @@ export const createPortfolioRepository = (database: DrizzleD1Database): Portfoli
   update: (id, input) =>
     database.update(portfolios).set(input).where(eq(portfolios.id, id)).returning(columns).get(),
   remove: (id) => database.delete(portfolios).where(eq(portfolios.id, id)).returning(columns).get(),
-  reorder: async (ids) => {
-    const [first, ...others] = ids.map((id, index) =>
-      database.update(portfolios).set({ displayOrder: index }).where(eq(portfolios.id, id)),
-    );
-    if (first !== undefined) {
-      await database.batch([first, ...others]);
-    }
-  },
+  reorder: (ids) =>
+    setOrder(database, ids, (id, displayOrder) =>
+      database.update(portfolios).set({ displayOrder }).where(eq(portfolios.id, id)),
+    ),
 });

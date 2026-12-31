@@ -54,7 +54,7 @@ being built, starting with the API. Both frontends are still scaffolds without p
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
-| `apps/api`        | The authentication and the projects. The other endpoints are missing       |
+| `apps/api`        | The authentication and every endpoint of v1                                |
 | `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
 | `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens        |
 | `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |

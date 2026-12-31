@@ -1,4 +1,4 @@
-import { normalizeEmail } from "@profile-hub/utils";
+import { normalizeEmail } from "@profile-hub/utils/password";
 
 import { ApplicationError } from "../errors/application-error";
 import { isPasswordKeyOf } from "./password-hash";

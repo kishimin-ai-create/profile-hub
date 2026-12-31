@@ -1,4 +1,4 @@
-import { normalizeEmail, stretchPassword } from "@profile-hub/utils";
+import { normalizeEmail, stretchPassword } from "@profile-hub/utils/password";
 import { z } from "zod";
 
 import { hashPasswordKey } from "../../usecases/password-hash";

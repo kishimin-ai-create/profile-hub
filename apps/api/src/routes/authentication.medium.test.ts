@@ -1,4 +1,4 @@
-import { stretchPassword } from "@profile-hub/utils";
+import { stretchPassword } from "@profile-hub/utils/password";
 import { afterAll, beforeAll, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { sign } from "hono/jwt";

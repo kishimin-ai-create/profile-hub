@@ -17,7 +17,7 @@ export const createProfileRepository = (database: DrizzleD1Database): ProfileRep
     database
       .insert(profiles)
       .values({ id: 1, ...profile })
-      .onConflictDoUpdate({ target: profiles.id, set: { ...profile, updatedAt: new Date() } })
+      .onConflictDoUpdate({ target: profiles.id, set: profile })
       .returning(columns)
       .get(),
 });

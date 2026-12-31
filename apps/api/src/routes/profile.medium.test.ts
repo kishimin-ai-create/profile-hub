@@ -17,12 +17,12 @@ const link = {
   url: "https://example.com/code",
   displayOrder: 1,
 };
-const favourite = {
+const visibleFavourite = {
   name: "Night walks",
   description: "Quiet streets.",
   link: "https://example.com/walks",
-  displayOrder: 1,
 };
+const favourite = { ...visibleFavourite, displayOrder: 1 };
 const nothing = { profile: null, skills: [], links: { engineering: [], hobby: [] } };
 
 let api: TestApi;
@@ -74,9 +74,7 @@ describe("a visitor", () => {
   test("reads the favourites, each with its link", async () => {
     const { id } = await add("favourites", favourite);
 
-    const { displayOrder, ...visible } = favourite;
-    expect(displayOrder).toBe(1);
-    expect(await read("favourites")).toEqual([{ id, ...visible }]);
+    expect(await read("favourites")).toEqual([{ id, ...visibleFavourite }]);
   });
 });
 

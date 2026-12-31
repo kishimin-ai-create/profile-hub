@@ -65,7 +65,7 @@ section. It takes every entry of the list exactly once: `{ "section": "hobby", "
 | `section`                                   | Required, `engineering` or `hobby`                                                           |
 | `name`, `summary` of a project              | Required, at most 100 and 1000 characters                                                    |
 | `technologies`                              | Required, a list of 1 to 50 entries with at most 50 characters each; also returned as a list |
-| `repositoryUrl`, `demoUrl`, `imageUrl`      | Optional, `http` or `https`, at most 2000 characters                                         |
+| `repositoryUrl`, `demoUrl`, `imageUrl`      | Optional, `http` or `https`                                                                  |
 | Name, title and introduction of the profile | Required, at most 100, 100 and 5000 characters                                               |
 | Avatar of the profile                       | Required, `http` or `https`                                                                  |
 | Name of a skill                             | Required, at most 50 characters                                                              |
@@ -73,6 +73,8 @@ section. It takes every entry of the list exactly once: `{ "section": "hobby", "
 | Kind of a contact link                      | Required, `github`, `articles`, `email` or `x`                                               |
 | Link of a favourite                         | Required, `http` or `https`                                                                  |
 | URL of a contact link                       | Required, `http` or `https`; `mailto` for the email link only                                |
+
+Every address has at most 2000 characters.
 
 ## Errors
 

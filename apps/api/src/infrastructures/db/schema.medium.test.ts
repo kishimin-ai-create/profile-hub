@@ -15,7 +15,7 @@ const snapshots = join(import.meta.dirname, "../../../drizzle/meta");
 
 const aPortfolio = { name: "A", summary: "B", technologies: ["C"], displayOrder: 1 };
 const aFavourite = { name: "A", description: "B", link: "https://example.com", displayOrder: 1 };
-const aSocialLink = { kind: "github", url: "https://example.com", displayOrder: 1 };
+const aSocialLink = { kind: "github" as const, url: "https://example.com", displayOrder: 1 };
 
 let local: Awaited<ReturnType<typeof openTestDatabase>>;
 

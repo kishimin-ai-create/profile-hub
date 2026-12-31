@@ -7,6 +7,8 @@ export default defineConfig({
   adminApi: {
     input: {
       target: OPENAPI_URL,
+      // The console calls neither what visitors read nor the health check.
+      filters: { mode: "exclude", tags: ["Public", "Health"] },
     },
     output: {
       mode: "tags-split",
@@ -27,6 +29,8 @@ export default defineConfig({
   adminApiZod: {
     input: {
       target: OPENAPI_URL,
+      // The console calls neither what visitors read nor the health check.
+      filters: { mode: "exclude", tags: ["Public", "Health"] },
     },
     output: {
       mode: "tags-split",

@@ -15,6 +15,8 @@ export default defineConfig({
   },
   server: {
     port: 3002,
+    // As on Cloudflare, where the console forwards these to the API (#24).
+    proxy: { "/api": "http://localhost:3001" },
   },
   test: {
     include: ["src/**/*.{small,medium,large}.test.{ts,tsx}"],

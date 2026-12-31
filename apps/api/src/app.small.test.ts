@@ -23,15 +23,17 @@ const appWith = (run: () => Promise<unknown>) => {
 };
 const works = () => Promise.resolve();
 
-type Answer = { description: string; content?: Record<string, { schema: { $ref: string } }> };
+type Schema = { $ref?: string; items?: { $ref: string } };
+type Answer = { description: string; content?: Record<string, { schema: Schema }> };
 type Operation = { operationId: string; tags: string[]; responses: Record<string, Answer> };
 type Document = { paths: Record<string, Record<string, Operation>> };
 
-const schemaOf = ({ description, content }: Answer) =>
-  String(content?.["application/json"]?.schema.$ref ?? description).replace(
-    "#/components/schemas/",
-    "",
-  );
+/** The name of the schema of an answer, with `[]` for a list. */
+const schemaOf = ({ description, content }: Answer) => {
+  const { $ref, items } = content?.["application/json"]?.schema ?? {};
+  const name = $ref ?? items?.$ref.concat("[]") ?? description;
+  return name.replace("#/components/schemas/", "");
+};
 
 /** The document, and for each route its name, its tags and the schema of each answer. */
 const describeApi = async () => {
@@ -132,6 +134,14 @@ describe("the API", () => {
         schemas: {
           Health: { required: ["status"], properties: { status: { const: "healthy" } } },
           Administrator: { required: ["email"] },
+          Project: { required: expect.arrayContaining(["name", "displayOrder"]) },
+          Skill: { required: ["id", "name", "displayOrder"] },
+          Link: { required: ["id", "kind", "url", "section", "displayOrder"] },
+          Favourite: { required: ["id", "name", "description", "link", "displayOrder"] },
+          Profile: { required: ["name", "title", "bio", "avatar"] },
+          PublicSkill: { required: ["id", "name"] },
+          PublicLink: { required: ["id", "kind", "url"] },
+          PublicProfile: { required: ["profile", "skills", "links"] },
           Error: {
             properties: {
               error: {
@@ -151,28 +161,74 @@ describe("the API", () => {
   test("describes what every route answers", async () => {
     const { operations } = await describeApi();
 
+    const invalid = { 400: "Error" };
+    const guarded = { 401: "Error" };
+    const missing = { 404: "Error" };
+    const collection = (path: string, one: string, many: string) => ({
+      [`get /api/admin/${path}`]: [
+        `list${many}`,
+        many,
+        { 200: `${one}[]`, ...invalid, ...guarded },
+      ],
+      [`post /api/admin/${path}`]: [`create${one}`, many, { 201: one, ...invalid, ...guarded }],
+      [`patch /api/admin/${path}/order`]: [
+        `reorder${many}`,
+        many,
+        { 204: "Reordered", ...invalid, ...guarded },
+      ],
+      [`put /api/admin/${path}/{id}`]: [
+        `update${one}`,
+        many,
+        { 200: one, ...invalid, ...guarded, ...missing },
+      ],
+      [`delete /api/admin/${path}/{id}`]: [
+        `delete${one}`,
+        many,
+        { 204: "Deleted", ...invalid, ...guarded, ...missing },
+      ],
+    });
+    const administrator = { 200: "Administrator", ...guarded };
+    const authentication = "Authentication";
     expect(operations).toEqual({
       "get /api/health": ["getHealth", "Health", { 200: "Health", 500: "Error" }],
+      "get /api/public/profile": ["getPublicProfile", "Public", { 200: "PublicProfile" }],
+      "get /api/public/favourites": [
+        "listPublicFavourites",
+        "Public",
+        { 200: "PublicFavourite[]" },
+      ],
+      "get /api/public/portfolio": [
+        "listPublicProjects",
+        "Public",
+        { 200: "PublicProject[]", ...invalid },
+      ],
       "post /api/admin/auth/login": [
         "signIn",
-        "Authentication",
-        { 200: "Administrator", 400: "Error", 401: "Error", 429: "Error" },
+        authentication,
+        { ...administrator, ...invalid, 429: "Error" },
       ],
-      "get /api/admin/auth/me": [
-        "getCurrentAdministrator",
-        "Authentication",
-        { 200: "Administrator", 401: "Error" },
+      "get /api/admin/auth/me": ["getCurrentAdministrator", authentication, administrator],
+      "post /api/admin/auth/refresh": ["refreshSession", authentication, administrator],
+      "post /api/admin/auth/logout": ["signOut", authentication, { 204: "Signed out", ...guarded }],
+      "get /api/admin/profile": [
+        "getProfile",
+        "Profile",
+        { 200: "The profile, or null until it is saved once", ...guarded },
       ],
-      "post /api/admin/auth/refresh": [
-        "refreshSession",
-        "Authentication",
-        { 200: "Administrator", 401: "Error" },
+      "put /api/admin/profile": [
+        "saveProfile",
+        "Profile",
+        { 200: "Profile", ...invalid, ...guarded },
       ],
-      "post /api/admin/auth/logout": [
-        "signOut",
-        "Authentication",
-        { 204: "Signed out", 401: "Error" },
+      "get /api/admin/portfolio/{id}": [
+        "getProject",
+        "Projects",
+        { 200: "Project", ...invalid, ...guarded, ...missing },
       ],
+      ...collection("portfolio", "Project", "Projects"),
+      ...collection("skills", "Skill", "Skills"),
+      ...collection("links", "Link", "Links"),
+      ...collection("favourites", "Favourite", "Favourites"),
     });
   });
 });

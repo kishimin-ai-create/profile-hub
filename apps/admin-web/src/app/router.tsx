@@ -29,7 +29,7 @@ const rootRoute = createRootRoute();
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  beforeLoad: () => redirect({ to: "/dashboard", throw: true }),
+  beforeLoad: () => redirect({ to: "/dashboard" }),
 });
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,

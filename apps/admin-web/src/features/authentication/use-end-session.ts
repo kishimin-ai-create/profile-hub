@@ -1,17 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useSignOut } from "@/api/endpoints/authentication/authentication";
 
-/** Signs out, forgets everything that was loaded and goes to the login. */
+/** Signs out and forgets everything that was loaded. The guard then leads to the login. */
 export const useEndSession = () => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   return useSignOut({
     mutation: {
-      onSuccess: async () => {
+      onSuccess: () => {
         queryClient.clear();
-        await navigate({ to: "/login" });
+        return router.invalidate();
       },
     },
   });

@@ -40,21 +40,29 @@ describe("with a session", () => {
     expect(await heading("Dashboard")).toBeInTheDocument();
   });
 
-  test("the menu has exactly the four agreed items and leads to their screens", async () => {
-    open("/dashboard");
+  test("the menu has exactly the four agreed items", async () => {
+    open("/portfolio");
+
     const menu = await screen.findByRole("navigation", { name: "メニュー" });
-    const links = within(menu).getAllByRole("link");
 
-    await userEvent.click(within(menu).getByRole("link", { name: "Portfolio" }));
-
-    expect(links.map(({ textContent }) => textContent)).toEqual([
-      "Dashboard",
-      "Portfolio",
-      "Profile",
-      "Hobby",
-    ]);
-    expect(await heading("Portfolio管理")).toBeInTheDocument();
+    expect(
+      within(menu)
+        .getAllByRole("link")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Dashboard", "Portfolio", "Profile", "Hobby"]);
     expect(within(menu).getByRole("link", { current: "page" })).toHaveTextContent("Portfolio");
+  });
+
+  test.each([
+    ["Portfolio", "Portfolio管理"],
+    ["Profile", "Profile"],
+    ["Hobby", "Hobby"],
+  ])("the menu item %s leads to its screen", async (item, name) => {
+    open("/dashboard");
+
+    await userEvent.click(await screen.findByRole("link", { name: item }));
+
+    expect(await heading(name)).toBeInTheDocument();
   });
 
   test("an ended session leads to the login when another screen is opened", async () => {

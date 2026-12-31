@@ -7,9 +7,8 @@ import { createQueryClient } from "@/lib/query-client";
 
 const start = (history?: RouterHistory) => {
   const router = createAppRouter(history);
-  const queryClient = createQueryClient(() => {
-    void router.navigate({ to: "/login" });
-  });
+  // Asking the guard again leads to the login.
+  const queryClient = createQueryClient(() => void router.invalidate());
   return { router, queryClient };
 };
 

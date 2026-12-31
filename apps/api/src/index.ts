@@ -9,6 +9,7 @@ configureSync({
   loggers: [
     { category: "api", sinks: ["console"], lowestLevel: "info" },
     // Otherwise the library greets every new instance of the Worker in the log.
+    // Stryker disable next-line ArrayDeclaration: a root logger without a sink silences it as well.
     { category: ["logtape", "meta"], sinks: [] },
   ],
 });

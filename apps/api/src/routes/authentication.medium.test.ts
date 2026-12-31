@@ -8,7 +8,7 @@ import { administratorStatement } from "../infrastructures/db/administrator-stat
 import { revokedSessions, signInAttempts, users } from "../infrastructures/db/schema";
 import { openTestDatabase } from "../tests/test-database";
 
-const email = "admin@example.com";
+const email = "o'neil@example.com";
 const password = "an invented password";
 const jwtSecret = "an-invented-secret-of-32-letters";
 const minute = 60_000;
@@ -20,7 +20,7 @@ const logs: unknown[] = [];
 
 beforeAll(async () => {
   local = await openTestDatabase();
-  await local.database.run(sql.raw(await administratorStatement(` Admin@Example.com `, password)));
+  await local.database.run(sql.raw(await administratorStatement(` O'Neil@Example.com `, password)));
   passwordKey = await stretchPassword(email, password);
   const log = (...entry: unknown[]) => void logs.push(entry);
   app = createApp({
@@ -55,7 +55,7 @@ const wrongKey = "A".repeat(43);
 
 describe("signing in", () => {
   test("starts a session for the administrator", async () => {
-    const response = await signInWith({ email: "ADMIN@example.com", passwordKey });
+    const response = await signInWith({ email: "O'NEIL@example.com", passwordKey });
     const me = await call("me", cookieOf(response));
 
     expect(response.status).toBe(200);

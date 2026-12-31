@@ -20,7 +20,7 @@ bun run test
 Start it on <http://localhost:3001>:
 
 ```bash
-cp .env.example .env
+cp .env.example .env # then fill in JWT_SECRET
 bun run dev
 ```
 

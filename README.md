@@ -170,7 +170,7 @@ The administrator console runs on port 3002 and the API on port 3001. The API ne
 
 ```bash
 cd apps/api
-cp .env.example .env
+cp .env.example .env # then fill in JWT_SECRET
 bun run db:migrate
 bun run dev
 ```

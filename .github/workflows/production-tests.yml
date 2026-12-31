@@ -1,0 +1,60 @@
+name: Production tests
+
+on:
+  # The workflow that deploys calls this one after the release.
+  workflow_call:
+    secrets:
+      ACCEPTANCE_DISCORD_WEBHOOK_URL:
+        required: true
+      PRODUCTION_TEST_ADMIN_EMAIL:
+        required: true
+      PRODUCTION_TEST_ADMIN_PASSWORD:
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: "1.3.13"
+
+jobs:
+  production:
+    name: Agreed tests on production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # One at a time, and never broken off: a run changes the introduction and puts it back.
+    concurrency:
+      group: production-tests
+      cancel-in-progress: false
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies and browsers
+        timeout-minutes: 10
+        run: |
+          bun install --frozen-lockfile
+          # The runner has Google Chrome and Microsoft Edge already.
+          bunx playwright install --with-deps chromium firefox webkit
+
+      # A limit of its own, so that the message below still goes out when it is reached.
+      - name: Run the tests
+        timeout-minutes: 30
+        run: bun run test:production
+        env:
+          PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+          ADMIN_WEB_URL: ${{ vars.ADMIN_WEB_URL }}
+          PRODUCTION_TEST_ADMIN_EMAIL: ${{ secrets.PRODUCTION_TEST_ADMIN_EMAIL }}
+          PRODUCTION_TEST_ADMIN_PASSWORD: ${{ secrets.PRODUCTION_TEST_ADMIN_PASSWORD }}
+
+      - name: Tell people about a failure
+        if: failure()
+        run: node packages/config/acceptance-review/notify-production.mjs
+        env:
+          ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}

@@ -32,6 +32,7 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: join(root, "test-results", "report.json") }]],
   use: {
     actionTimeout: 10_000,
+    baseURL: "http://localhost:3000",
     // Slow enough for a person to follow in the recording.
     launchOptions: { slowMo: 300 },
   },

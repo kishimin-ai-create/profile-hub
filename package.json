@@ -15,6 +15,7 @@
     "test:sizes": "node packages/config/quality/run-test-sizes.mjs",
     "audit:record": "node packages/config/quality/record-audit.mjs",
     "test:scenarios": "bddgen --config playwright.acceptance.config.mts && playwright test --config playwright.acceptance.config.mts",
+    "test:production": "bddgen --config playwright.production.config.mts && playwright test --config playwright.production.config.mts",
     "build": "bun run --filter '*' build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

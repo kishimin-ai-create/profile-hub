@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { productionTests } from "../playwright/production.ts";
 import { acceptanceProblems } from "./acceptance-size.mjs";
-import { agreementProblems } from "./agreed-tests.mjs";
+import { agreedTests, agreementProblems } from "./agreed-tests.mjs";
 import { criteriaGherkin, scenariosIn } from "./gherkin.mjs";
 import { countCriteria, criteriaProblems, translationProblems } from "./issue-criteria.mjs";
 
@@ -160,6 +161,22 @@ describe("size of the acceptance tests", () => {
   });
 });
 
+describe("acceptance tests that run on production", () => {
+  // Playwright matches `grep` against the project, the file, the feature and the scenario.
+  const titles = agreedTests.map(
+    ({ key }) => `Firefox a.feature.spec.js ${key.replace(" / ", " ")}`,
+  );
+  const runs = (title) => productionTests.some((pattern) => pattern.test(title));
+
+  it("are all agreed tests but the one without JavaScript", () => {
+    assert.deepEqual(titles.map(runs), [true, true, false]);
+  });
+
+  it("leave out a scenario that only begins like one of them", () => {
+    assert.equal(runs(`${titles[0]} again`), false);
+  });
+});
+
 describe("acceptance tests agreed with the owner", () => {
   const agreed = [{ key: "A / b", steps: ["When c", "Then d"] }];
   const feature = (...lines) => ["Feature: A", "  Scenario: b", ...lines].join("\n");
@@ -250,8 +267,7 @@ describe("acceptance tests agreed with the owner", () => {
     assert.deepEqual(others, []);
   });
 
-  it("holds exactly the tests the owner agreed on", async () => {
-    const { agreedTests } = await import("./agreed-tests.mjs");
+  it("holds exactly the tests the owner agreed on", () => {
     assert.deepEqual(
       agreedTests.map(({ key }) => key.split(" / ")[1]),
       [

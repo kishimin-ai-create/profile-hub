@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { AppLayout } from "./AppLayout";
 import { LoadError, NotFound } from "./fallbacks";
+import { LoginPage } from "./LoginPage";
 import { refreshSession } from "@/api/endpoints/authentication/authentication";
 import { Loading } from "@/components/Loading";
 import { PageHeading } from "@/components/PageHeading";
@@ -24,6 +25,17 @@ const requireSession = async () => {
   }
 };
 
+/** Whatever goes wrong here, the login is the right screen. Signing in will tell the reason. */
+const skipLogin = async () => {
+  const isSignedIn = await refreshSession().then(
+    () => true,
+    () => false,
+  );
+  if (isSignedIn) {
+    redirect({ to: "/dashboard", throw: true });
+  }
+};
+
 const rootRoute = createRootRoute();
 
 const homeRoute = createRoute({
@@ -34,7 +46,8 @@ const homeRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  component: () => <PageHeading>{"管理画面にログイン"}</PageHeading>,
+  beforeLoad: skipLogin,
+  component: LoginPage,
 });
 
 /** Every screen below this route needs a session, so that none of them can forget to ask. */

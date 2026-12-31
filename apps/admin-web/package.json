@@ -28,6 +28,7 @@
     "api:generate": "orval"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.1.2",
     "@profile-hub/types": "workspace:*",
     "@profile-hub/utils": "workspace:*",
     "@tanstack/react-query": "^5.100.14",

@@ -24,10 +24,9 @@ export const useEntryList = <Entry extends { id: number }>({
     onMutate: async (entries) => {
       await queryClient.cancelQueries({ queryKey });
       const moved = new Set(entries.map(({ id }) => id));
-      queryClient.setQueryData<Entry[]>(queryKey, (current = []) => [
-        ...current.filter(({ id }) => !moved.has(id)),
-        ...entries,
-      ]);
+      queryClient.setQueryData<Entry[]>(queryKey, (current) =>
+        current?.filter(({ id }) => !moved.has(id)).concat(entries),
+      );
     },
     onSettled: async () => {
       // An answer in between would show an order that is already out of date.

@@ -62,9 +62,13 @@ describe("the list of projects", () => {
     expect(numbers()).toEqual(["2", "0", "1"]);
     expect(rowsOf(await region("Hobby"))).toEqual(["Project 3", "Project 4"]);
     expect(screen.queryByRole("region", { name: "Engineering" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hobby" })).toHaveAttribute("aria-pressed", "true");
+    const filter = within(screen.getByRole("group", { name: "分野で絞り込む" }));
+    expect(filter.getAllByRole("button", { pressed: true })).toEqual([
+      filter.getByRole("button", { name: "Hobby" }),
+    ]);
 
     await press("すべて");
+    expect(filter.getByRole("button", { pressed: true })).toHaveTextContent("すべて");
     expect(await region("Engineering")).toBeInTheDocument();
   });
 

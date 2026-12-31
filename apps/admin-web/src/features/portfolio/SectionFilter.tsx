@@ -8,18 +8,23 @@ type SectionFilterProps = {
   onChoose: (section: Section | undefined) => void;
 };
 
+const options = [
+  { section: undefined, label: "すべて" },
+  ...sections.map((section) => ({ section, label: sectionLabels[section] })),
+];
+
 export const SectionFilter = ({ chosen, onChoose }: SectionFilterProps) => (
   <div role={"group"} aria-label={"分野で絞り込む"} className={"flex flex-wrap gap-2"}>
-    {[undefined, ...sections].map((section) => (
+    {options.map(({ section, label }) => (
       <Button
-        key={section ?? "all"}
-        appearance={section === chosen ? "primary" : "secondary"}
+        key={label}
+        appearance={"secondary"}
         aria-pressed={section === chosen}
         onClick={() => {
           onChoose(section);
         }}
       >
-        {section ? sectionLabels[section] : "すべて"}
+        {label}
       </Button>
     ))}
   </div>

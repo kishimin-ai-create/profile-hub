@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 const styles = {
   primary: "bg-accent text-ink",
-  secondary: "bg-soft text-ink",
+  secondary: "bg-soft text-ink aria-pressed:bg-accent",
 } as const;
 
 type ButtonProps = ComponentProps<"button"> & { appearance?: keyof typeof styles };

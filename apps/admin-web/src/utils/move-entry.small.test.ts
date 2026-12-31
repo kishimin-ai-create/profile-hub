@@ -40,6 +40,6 @@ describe("moveEntry", () => {
 test("only the ends of a list have no place to go", () => {
   expect([0, 1, 2].map((index) => canMove(3, index, "up"))).toEqual([false, true, true]);
   expect([0, 1, 2].map((index) => canMove(3, index, "down"))).toEqual([true, true, false]);
-  expect(moveEntry(["a", "b"], 0, "up")).toEqual(["a", "b"]);
-  expect(moveEntry(["a", "b"], 1, "down")).toEqual(["a", "b"]);
+  expect(moveEntry(["a", "b", "c"], 0, "up")).toEqual(["a", "b", "c"]);
+  expect(moveEntry(["a", "b", "c"], 2, "down")).toEqual(["a", "b", "c"]);
 });

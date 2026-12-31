@@ -253,10 +253,11 @@ reported so the same violation is never printed twice.
 list in `packages/config/eslint/react.mjs`, or it will be silently exempt from
 `boundaries/dependencies`.
 
-### The image of `apps/api` does not start
+### `docker build` fails in `apps/api`
 
-`apps/api/Dockerfile` starts `src/index.ts`, which does not exist yet. The applications will run on
-Cloudflare Workers, so what happens to the image is settled in the deployment issue, #24.
+`apps/api/Dockerfile` copies a `bun.lock` that exists only at the repository root, and starts
+`src/index.ts`, which does not exist yet. The applications will run on Cloudflare Workers, so what
+happens to the image is settled in the deployment issue, #24.
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 

@@ -82,6 +82,7 @@ export const socialLinks = sqliteTable(
   {
     ...commonColumns,
     section,
+    // Stryker disable next-line ObjectLiteral: Drizzle uses the enum only as a type.
     kind: text("kind", { enum: linkKinds }).notNull(),
     url: text("url").notNull(),
     displayOrder,

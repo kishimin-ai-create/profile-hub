@@ -15,7 +15,8 @@ export type ProjectInput = Readonly<{
   imageUrl: string | null;
   displayOrder: number;
 }>;
-export type PortfolioRepository = Repository<ProjectInput>;
+export type PortfolioRepository = Repository<ProjectInput> &
+  Readonly<{ find: (id: number) => Promise<Entry<ProjectInput> | undefined> }>;
 
 export type SkillInput = Readonly<{ name: string; displayOrder: number }>;
 export type SkillRepository = Repository<SkillInput>;

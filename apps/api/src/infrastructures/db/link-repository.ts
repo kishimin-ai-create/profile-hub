@@ -22,7 +22,6 @@ export const createLinkRepository = (database: DrizzleD1Database): LinkRepositor
       .where(section && eq(socialLinks.section, section))
       .orderBy(asc(socialLinks.displayOrder), asc(socialLinks.id))
       .all(),
-  find: (id) => database.select(columns).from(socialLinks).where(eq(socialLinks.id, id)).get(),
   create: (input) => database.insert(socialLinks).values(input).returning(columns).get(),
   update: (id, input) =>
     database.update(socialLinks).set(input).where(eq(socialLinks.id, id)).returning(columns).get(),

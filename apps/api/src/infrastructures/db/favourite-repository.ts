@@ -21,7 +21,6 @@ export const createFavouriteRepository = (database: DrizzleD1Database): Favourit
       .from(favourites)
       .orderBy(asc(favourites.displayOrder), asc(favourites.id))
       .all(),
-  find: (id) => database.select(columns).from(favourites).where(eq(favourites.id, id)).get(),
   create: (input) => database.insert(favourites).values(input).returning(columns).get(),
   update: (id, input) =>
     database.update(favourites).set(input).where(eq(favourites.id, id)).returning(columns).get(),

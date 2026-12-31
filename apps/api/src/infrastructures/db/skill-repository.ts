@@ -15,7 +15,6 @@ const columns = {
 export const createSkillRepository = (database: DrizzleD1Database): SkillRepository => ({
   list: () =>
     database.select(columns).from(skills).orderBy(asc(skills.displayOrder), asc(skills.id)).all(),
-  find: (id) => database.select(columns).from(skills).where(eq(skills.id, id)).get(),
   create: (input) => database.insert(skills).values(input).returning(columns).get(),
   update: (id, input) =>
     database.update(skills).set(input).where(eq(skills.id, id)).returning(columns).get(),

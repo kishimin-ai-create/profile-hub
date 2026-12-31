@@ -139,6 +139,8 @@ describe("the API", () => {
           Link: { required: ["id", "kind", "url", "section", "displayOrder"] },
           Favourite: { required: ["id", "name", "description", "link", "displayOrder"] },
           Profile: { required: ["name", "title", "bio", "avatar"] },
+          PublicSkill: { required: ["id", "name"] },
+          PublicLink: { required: ["id", "kind", "url"] },
           PublicProfile: { required: ["profile", "skills", "links"] },
           Error: {
             properties: {

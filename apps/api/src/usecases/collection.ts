@@ -7,7 +7,6 @@ import { requireReordering } from "./order";
 export type CollectionRepository<Input, Entry extends Input & Readonly<{ id: number }>> = Readonly<{
   /** In the order of the administrator, and of one section if the entries have one. */
   list: (section?: Section) => Promise<Entry[]>;
-  find: (id: number) => Promise<Entry | undefined>;
   create: (input: Input) => Promise<Entry>;
   /** Changes nothing and returns nothing when the entry does not exist. */
   update: (id: number, input: Input) => Promise<Entry | undefined>;
@@ -25,8 +24,8 @@ const requireEntry = <Entry>(entry: Entry | undefined) => {
 };
 
 /** Finds one entry, or fails. */
-export const getEntry = async <Input, Entry extends Input & Entries>(
-  { find }: Pick<CollectionRepository<Input, Entry>, "find">,
+export const getEntry = async <Entry extends Entries>(
+  { find }: Readonly<{ find: (id: number) => Promise<Entry | undefined> }>,
   id: number,
 ) => requireEntry(await find(id));
 

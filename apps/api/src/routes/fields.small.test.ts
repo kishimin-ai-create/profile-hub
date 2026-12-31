@@ -50,10 +50,15 @@ test("linkAddress also accepts an email address, but nothing else", () => {
   const isLink = (url: string) => linkAddress.safeParse(url).success;
 
   expect(
-    ["https://example.com", "mailto:hello@example.com", "mailto:", "mailto:hello", "tel:1"].map(
-      isLink,
-    ),
+    [
+      "https://example.com",
+      "mailto:hello@example.com",
+      "mailto:",
+      "mailto:hello",
+      "javascript:a@example.com",
+    ].map(isLink),
   ).toEqual([true, true, false, false, false]);
+  expect(linkAddress.parse("MAILTO:hello@example.com")).toBe("mailto:hello@example.com");
   expect(isLink(`mailto:${"a".repeat(50)}@example.com?subject=`.padEnd(2001, "a"))).toBe(false);
 });
 

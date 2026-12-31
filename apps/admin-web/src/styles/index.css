@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* The values of the Figma file, until the design tokens are settled (#32). */
+@theme {
+  --font-sans: "Inter", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+  --color-ink: #0e1117;
+  --color-muted: #616675;
+  --color-line: #dbdee3;
+  --color-canvas: #f6f7f9;
+  --color-soft: #f2f5f7;
+  --color-accent: #7cc7e8;
+  --color-link: #2e59ad;
+  --color-sidebar-text: #b2b8c4;
+  --color-sidebar-label: #ffe8d6;
+  --color-danger: #b42318;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.45;
+  }
+
+  /* Two colours, so that it stands out on the white cards and on the dark menu. */
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff;
+  }
+}

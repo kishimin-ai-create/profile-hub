@@ -50,7 +50,8 @@ removed, and the configuration, CI workflows, and documents are being rewritten 
 ## Project Status
 
 The monorepo, the shared lint baseline, and the CI workflows are in place. The applications are
-being built, starting with the API. Both frontends are still scaffolds without product features.
+being built, starting with the API. The administrator console has its frame. The public site is
+still a scaffold.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |

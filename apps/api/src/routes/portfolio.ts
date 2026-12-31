@@ -140,6 +140,7 @@ export const adminPortfolioRoutes = (repository: PortfolioRepository) =>
           await updateProject(repository, context.req.valid("param").id, context.req.valid("json")),
         ),
     )
+    // A method named `delete` looks like a query without `where` to the lint rule of Drizzle.
     .on(
       "DELETE",
       "/:id",

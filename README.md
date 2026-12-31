@@ -49,9 +49,8 @@ removed, and the configuration, CI workflows, and documents are being rewritten 
 
 ## Project Status
 
-The monorepo, the shared lint baseline, and the CI workflows are in place. The applications
-themselves are scaffolds: each one builds, lints, type checks, and runs its tests, but none of the
-product features exist yet.
+The monorepo, the shared lint baseline, and the CI workflows are in place. The applications are
+being built, starting with the API. Both frontends are still scaffolds without product features.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |

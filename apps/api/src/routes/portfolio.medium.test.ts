@@ -142,6 +142,22 @@ describe("the administrator", () => {
     expect(await response.json()).toMatchObject({ error: { fields: [{ field: "ids" }] } });
   });
 
+  test("cannot change a project to something invalid", async () => {
+    const { id } = await add();
+
+    const response = await api.administrator("PUT", `/api/admin/portfolio/${id}`, {
+      ...project,
+      name: "",
+      demoUrl: "javascript:alert(1)",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { fields: [{ field: "name" }, { field: "demoUrl" }] },
+    });
+    expect(await namesIn("engineering")).toEqual(["Sample Board"]);
+  });
+
   test("may order a section without projects", async () => {
     const body = { section: "hobby", ids: [] };
 

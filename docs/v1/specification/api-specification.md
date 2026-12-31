@@ -45,14 +45,14 @@ What the cookie means for attacks from a browser:
 
 All of these need a session, and so does everything under Authentication except signing in.
 
-| Resource                          | Endpoints                                                                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Projects                          | `GET`, `POST` `/api/admin/portfolio`; `GET`, `PUT`, `DELETE` `/api/admin/portfolio/:id`; `PATCH` `/api/admin/portfolio/order` |
-| Profile                           | Read and update                                                                                                               |
-| Skills, contact links, favourites | List, create, update, delete, reorder                                                                                         |
+| Resource                          | Endpoints                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Projects                          | `GET`, `POST` `/api/admin/portfolio`; `GET`, `PUT`, `DELETE` `/api/admin/portfolio/:id`; `PATCH` `/api/admin/portfolio/order`                        |
+| Profile                           | `GET`, `PUT` `/api/admin/profile`; `null` until it is saved once                                                                                     |
+| Skills, contact links, favourites | `GET`, `POST` `/api/admin/skills`; `PUT`, `DELETE` `/api/admin/skills/:id`; `PATCH` `/api/admin/skills/order`; the same for `links` and `favourites` |
 
-The list of projects can be filtered by section, and `order` applies to one section. It takes every
-entry of the list exactly once: `{ "section": "hobby", "ids": [3, 1, 2] }`.
+The lists of projects and contact links can be filtered by section, and `order` applies to one
+section. It takes every entry of the list exactly once: `{ "section": "hobby", "ids": [3, 1, 2] }`.
 
 ## Health
 
@@ -60,15 +60,21 @@ entry of the list exactly once: `{ "section": "hobby", "ids": [3, 1, 2] }`.
 
 ## Input
 
-| Field                                  | Rule                                                                                         |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `section`                              | Required, `engineering` or `hobby`                                                           |
-| `name`, `summary` of a project         | Required, at most 100 and 1000 characters                                                    |
-| `technologies`                         | Required, a list of 1 to 50 entries with at most 50 characters each; also returned as a list |
-| `repositoryUrl`, `demoUrl`, `imageUrl` | Optional, `http` or `https`, at most 2000 characters                                         |
-| Avatar of the profile                  | `http` or `https`                                                                            |
-| Link of a favourite                    | Required, `http` or `https`                                                                  |
-| URL of a contact link                  | Required, `http` or `https`; `mailto` for the email link only                                |
+| Field                                       | Rule                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `section`                                   | Required, `engineering` or `hobby`                                                           |
+| `name`, `summary` of a project              | Required, at most 100 and 1000 characters                                                    |
+| `technologies`                              | Required, a list of 1 to 50 entries with at most 50 characters each; also returned as a list |
+| `repositoryUrl`, `demoUrl`, `imageUrl`      | Optional, `http` or `https`                                                                  |
+| Name, title and introduction of the profile | Required, at most 100, 100 and 5000 characters                                               |
+| Avatar of the profile                       | Required, `http` or `https`                                                                  |
+| Name of a skill                             | Required, at most 50 characters                                                              |
+| Name and description of a favourite         | Required, at most 100 and 1000 characters                                                    |
+| Kind of a contact link                      | Required, `github`, `articles`, `email` or `x`                                               |
+| Link of a favourite                         | Required, `http` or `https`                                                                  |
+| URL of a contact link                       | Required, `http` or `https`; `mailto` for the email link only                                |
+
+Every address has at most 2000 characters.
 
 ## Errors
 

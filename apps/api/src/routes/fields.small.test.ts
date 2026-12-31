@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as fc from "fast-check";
 
-import { displayOrder, idParameter, requiredText, webAddress } from "./fields";
+import { displayOrder, idParameter, linkAddress, requiredText, webAddress } from "./fields";
 
 const isAccepted = (value: unknown) => webAddress.safeParse(value).success;
 
@@ -44,6 +44,31 @@ describe("webAddress", () => {
     expect(isAccepted(start.padEnd(2000, "a"))).toBe(true);
     expect(isAccepted(start.padEnd(2001, "a"))).toBe(false);
   });
+});
+
+test("linkAddress also accepts an email address, but nothing else", () => {
+  const isLink = (url: string) => linkAddress.safeParse(url).success;
+
+  expect(
+    [
+      "https://example.com",
+      "mailto:hello@example.com",
+      "mailto:",
+      "mailto:hello",
+      "javascript:a@example.com",
+    ].map(isLink),
+  ).toEqual([true, true, false, false, false]);
+  expect(linkAddress.parse("MAILTO:hello@example.com")).toBe("mailto:hello@example.com");
+  expect(isLink(`mailto:${"a".repeat(50)}@example.com?subject=`.padEnd(2001, "a"))).toBe(false);
+});
+
+test("linkAddress refuses any text that is no address, instead of failing", async () => {
+  expect(linkAddress.safeParse("not a url").success).toBe(false);
+  await fc.assert(
+    fc.property(fc.string(), (text) => {
+      expect(() => linkAddress.safeParse(text)).not.toThrow();
+    }),
+  );
 });
 
 test("requiredText leaves out surrounding space and needs something else", () => {

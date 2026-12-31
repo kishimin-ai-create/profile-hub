@@ -2,6 +2,8 @@ import { type Section, SECTIONS } from "@profile-hub/types";
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+import { linkKinds } from "../../usecases/content";
+
 const sections = Object.values(SECTIONS) as [Section, ...Section[]];
 
 const now = sql`(CAST(unixepoch('subsec') * 1000 AS INTEGER))`;
@@ -80,7 +82,8 @@ export const socialLinks = sqliteTable(
   {
     ...commonColumns,
     section,
-    kind: text("kind").notNull(),
+    // Stryker disable next-line ObjectLiteral: Drizzle uses the enum only as a type.
+    kind: text("kind", { enum: linkKinds }).notNull(),
     url: text("url").notNull(),
     displayOrder,
   },

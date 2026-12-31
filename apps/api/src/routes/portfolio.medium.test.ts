@@ -158,6 +158,15 @@ describe("the administrator", () => {
     expect(await namesIn("engineering")).toEqual(["Sample Board"]);
   });
 
+  test("cannot order the projects of both sections as one list", async () => {
+    const { id } = await add();
+
+    const response = await api.administrator("PATCH", "/api/admin/portfolio/order", { ids: [id] });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { fields: [{ field: "section" }] } });
+  });
+
   test("may order a section without projects", async () => {
     const body = { section: "hobby", ids: [] };
 

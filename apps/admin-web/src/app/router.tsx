@@ -27,13 +27,12 @@ const requireSession = async () => {
 
 /** Whatever goes wrong here, the login is the right screen. Signing in will tell the reason. */
 const skipLogin = async () => {
-  const isSignedIn = await refreshSession().then(
-    () => true,
-    () => false,
-  );
-  if (isSignedIn) {
-    redirect({ to: "/dashboard", throw: true });
+  try {
+    await refreshSession();
+  } catch {
+    return;
   }
+  redirect({ to: "/dashboard", throw: true });
 };
 
 const rootRoute = createRootRoute();

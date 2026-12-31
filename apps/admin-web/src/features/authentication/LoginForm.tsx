@@ -1,34 +1,43 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { describeRefusal, useStartSession } from "./use-start-session";
+import { type Credentials, describeRefusal, startSession } from "./start-session";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 
 const credentialsSchema = z.object({
   email: z
-    .string()
-    .trim()
-    .min(1, "メールアドレスを入力してください。")
-    .pipe(z.email("メールアドレスの形式で入力してください。")),
+    .email(({ input }) =>
+      input === ""
+        ? "メールアドレスを入力してください。"
+        : "メールアドレスの形式で入力してください。",
+    )
+    .max(254, "メールアドレスは 254 文字以内で入力してください。"),
   password: z.string().min(1, "パスワードを入力してください。"),
 });
 
-export const LoginForm = () => {
-  const { mutateAsync: startSession, error } = useStartSession();
-  const { register, handleSubmit, formState } = useForm({
-    defaultValues: { email: "", password: "" },
+type LoginFormProps = { onSignedIn: () => Promise<void> };
+
+export const LoginForm = ({ onSignedIn }: LoginFormProps) => {
+  const { register, handleSubmit, setError, setFocus, formState } = useForm<Credentials>({
     resolver: zodResolver(credentialsSchema),
   });
   const { errors, isSubmitting } = formState;
-  // The mutation keeps the failure, and the form shows it.
-  const submit = handleSubmit((credentials) => startSession(credentials).catch(() => undefined));
+  const submit = handleSubmit(async (credentials) => {
+    try {
+      await startSession(credentials);
+      await onSignedIn();
+    } catch (error) {
+      setError("root", { message: describeRefusal(error) });
+      setFocus("password");
+    }
+  });
 
   return (
     <form noValidate className={"flex flex-col gap-5"} onSubmit={(event) => void submit(event)}>
-      {error && !isSubmitting && (
+      {errors.root && (
         <p role={"alert"} className={"text-sm text-danger"}>
-          {describeRefusal(error)}
+          {errors.root.message}
         </p>
       )}
 

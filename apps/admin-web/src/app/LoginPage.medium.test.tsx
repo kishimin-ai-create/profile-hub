@@ -35,6 +35,14 @@ describe("the login", () => {
     expect(JSON.stringify(signIns)).not.toContain(password);
   });
 
+  test("hides the password and works with a password manager", async () => {
+    const form = await openLogin();
+
+    expect(form.email).toHaveAttribute("autocomplete", "username");
+    expect(form.password).toHaveAttribute("autocomplete", "current-password");
+    expect(form.password).toHaveAttribute("type", "password");
+  });
+
   test("works with the keyboard alone", async () => {
     await openLogin();
 
@@ -74,6 +82,13 @@ describe("the login", () => {
     );
     expect(form.button).toBeEnabled();
     expect(form.password).toHaveValue("a wrong password");
+    expect(form.password).toHaveFocus();
+
+    await userEvent.clear(form.email);
+    await userEvent.click(form.button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "メールアドレスを入力してください。",
+    );
   });
 
   test("sends only once, however often the button is pressed", async () => {
@@ -102,8 +117,13 @@ describe("a mistake in the form", () => {
   test.each([
     ["メールアドレス", "{Tab}secret", "メールアドレスを入力してください。"],
     ["メールアドレス", "admin{Tab}secret", "メールアドレスの形式で入力してください。"],
+    [
+      "メールアドレス",
+      `${"a".repeat(243)}@example.com{Tab}secret`,
+      "メールアドレスは 254 文字以内で",
+    ],
     ["パスワード", `${email}{Tab}`, "パスワードを入力してください。"],
-  ])("in the field %s (%s) is shown there, and nothing is sent", async (label, keys, reason) => {
+  ])("in the field %s is shown there, and nothing is sent", async (label, keys, reason) => {
     const form = await openLogin();
 
     await userEvent.type(form.email, keys);

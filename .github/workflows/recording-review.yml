@@ -1,0 +1,66 @@
+name: Recording review
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+# Every run reads the current labels, so a waiting run may be replaced by a later one.
+concurrency:
+  group: recording-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  # The answer is a commit status, "Recording accepted", and not the result of this job: it belongs
+  # to one commit, and GitHub takes a skipped job for a passed one.
+  answer:
+    name: Read the answer to the recording
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      ISSUE: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Check out the merge with main, and its parents
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Remove the answer to an older recording
+        if: github.event.label == null
+        run: |
+          labels=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name | select(startswith("recording:")) | @uri')
+          for label in $labels; do
+            gh api --silent --method DELETE "$ISSUE/labels/$label" || true
+          done
+
+      - name: Set the status of the commit
+        run: |
+          sent_at() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/status?per_page=100" --jq '.statuses[] | select(.context == "Recording sent" and .state == "success") | .updated_at'
+          }
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          FEATURES=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
+          LABELS=$(gh api "$ISSUE/labels?per_page=100" --jq '.[].name')
+          SENT_AT=$(sent_at)
+          gh api --paginate "$ISSUE/events?per_page=100" --jq '.[] | select(.event == "labeled" and .label.name == "recording: ok") | .created_at' > "$RUNNER_TEMP/accepted.txt"
+          ACCEPTED_AT=$(tail -n 1 "$RUNNER_TEMP/accepted.txt")
+          export FEATURES LABELS SENT_AT ACCEPTED_AT
+          node packages/config/acceptance-review/judge-recording.mjs > "$RUNNER_TEMP/verdict.txt"
+          { read -r state; read -r reason; } < "$RUNNER_TEMP/verdict.txt"
+          echo "$state: $reason"
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state="$state" -f description="$reason"
+          # A new recording may have been sent since the first look, and this answer is not about it.
+          if [ "$(sent_at)" != "$SENT_AT" ]; then
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state=pending -f description="The recording was replaced. Watch the new one in Discord."
+          fi

@@ -32,7 +32,7 @@
 
 ## Recordings
 
-<!-- For a change to a screen: the E2E recordings that a person has watched. Otherwise "No screen changes" -->
+<!-- The E2E recordings that a person has watched and accepted (`recording: ok`). Without a recording: "No recording" -->
 
 ## Notes
 

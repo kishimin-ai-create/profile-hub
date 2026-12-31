@@ -1,4 +1,5 @@
 import { parseCriteria } from "../limits/gherkin.mjs";
+import { RECORDING_CHANGES, RECORDING_OK } from "./recording-gate.mjs";
 import { browsersOf, cut } from "./video-words.mjs";
 
 // Discord refuses longer messages.
@@ -33,9 +34,14 @@ export const criteriaMessage = (translations, page) => {
 const nameOf = ({ title }) => title.split(" / ").slice(1).join(" / ");
 
 /** Everything about the acceptance tests of a pull request, so that one comment is enough. */
-export const reviewMessage = ({ number, html_url: url }, scenes, { page, video }) => {
+export const reviewMessage = (
+  { number, html_url: url },
+  scenes,
+  { page, video, waits = false },
+) => {
   const features = [...new Set(scenes.map(({ feature }) => feature))];
   const passed = scenes.filter((scene) => scene.passed).length;
+  const answer = `マージの前に: この動画を見て、問題が無ければラベル「${RECORDING_OK}」、直してほしいときは「${RECORDING_CHANGES}」を、下の変更のページで付けてください。`;
   return oneMessage(
     [
       `**profile-hub 受け入れテスト: ${cut(features.join("、"), 500)}**`,
@@ -44,7 +50,13 @@ export const reviewMessage = ({ number, html_url: url }, scenes, { page, video }
       "",
     ],
     scenes.map((scene) => `- ${scene.passed ? "成功" : "失敗"}: ${nameOf(scene)}`),
-    ["", `動画: ${video}`, `資料: <${page}>`, `変更 #${number}: <${url}>`],
+    [
+      "",
+      ...(waits ? [answer] : []),
+      `動画: ${video}`,
+      `資料: <${page}>`,
+      `変更 #${number}: <${url}>`,
+    ],
     "場面",
   );
 };

@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      statuses: write
 
     steps:
       - name: Check out repository
@@ -42,12 +43,8 @@ jobs:
       - name: Choose the features to show
         id: choose
         run: |
-          gh pr diff "$NUMBER" --name-only > changed.txt
-          show=$(grep -E '^acceptance/features/.+\.feature$' changed.txt | while read -r file; do [ -f "$file" ] && echo "$file"; done || true)
-          if [ -z "$show" ] && grep -qE '^(acceptance/steps|apps|packages/(types|ui|utils))/' changed.txt; then
-            show=$(git ls-files 'acceptance/features/*.feature')
-          fi
-          rm changed.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
+          show=$(node packages/config/acceptance-review/choose-features.mjs < "$RUNNER_TEMP/changed.txt")
           { echo "show<<END"; echo "$show"; echo "END"; } >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,13 +96,29 @@ jobs:
           ${{ !cancelled() && !github.event.pull_request.draft && env.MERGED != 'true' &&
           steps.video.outcome == 'success' }}
         run: |
+          # A rerun for an older commit must not put its video in the place of the current one.
+          if [ "$(gh pr view "$NUMBER" --json headRefOid --jq .headRefOid)" != "$HEAD" ]; then
+            echo "A newer commit has been pushed"
+            exit 0
+          fi
+          # GitHub starts no workflow for a label that a workflow removes, so the status is reset here.
+          # "Recording sent" goes first: a label changed meanwhile must not bring the old answer back.
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording sent" -f state=pending -f description="A new recording is being sent to Discord."
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording accepted" -f state=pending -f description="A new recording is being sent to Discord."
           old=$(gh pr view "$NUMBER" --json comments --jq '.comments[].body' | sed -nE 's/.*acceptance-review:message=([0-9]+).*/\1/p' | tail -n 1)
           new=$(node packages/config/acceptance-review/notify-review.mjs acceptance-video "$old")
           if [ -n "$new" ] && [ "$new" != "$old" ]; then
             gh pr comment "$NUMBER" --body "The acceptance tests are in Discord. <!-- acceptance-review:message=$new -->"
           fi
+          # Recording review counts only an answer that comes after this. An earlier one is removed,
+          # so that the label can be added again.
+          if [ -n "$new" ]; then
+            gh api --silent --method DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/recording:%20ok" || true
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f context="Recording sent" -f state=success -f description="The recording of this commit is in Discord."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
           NUMBER: ${{ github.event.pull_request.number }}
           ACCEPTANCE_DISCORD_WEBHOOK_URL: ${{ secrets.ACCEPTANCE_DISCORD_WEBHOOK_URL }}
 

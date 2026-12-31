@@ -23,12 +23,15 @@ const appWith = (run: () => Promise<unknown>) => {
 };
 const works = () => Promise.resolve();
 
-type Answer = { content?: Record<string, { schema: { $ref: string } }> };
+type Answer = { description: string; content?: Record<string, { schema: { $ref: string } }> };
 type Operation = { operationId: string; tags: string[]; responses: Record<string, Answer> };
 type Document = { paths: Record<string, Record<string, Operation>> };
 
-const schemaOf = ({ content }: Answer) =>
-  String(content?.["application/json"]?.schema.$ref ?? "").replace("#/components/schemas/", "");
+const schemaOf = ({ description, content }: Answer) =>
+  String(content?.["application/json"]?.schema.$ref ?? description).replace(
+    "#/components/schemas/",
+    "",
+  );
 
 /** The document, and for each route its name, its tags and the schema of each answer. */
 const describeApi = async () => {
@@ -165,7 +168,11 @@ describe("the API", () => {
         "Authentication",
         { 200: "Administrator", 401: "Error" },
       ],
-      "post /api/admin/auth/logout": ["signOut", "Authentication", { 204: "", 401: "Error" }],
+      "post /api/admin/auth/logout": [
+        "signOut",
+        "Authentication",
+        { 204: "Signed out", 401: "Error" },
+      ],
     });
   });
 });

@@ -16,6 +16,7 @@ const start = async () => {
   const answers: (() => void)[] = [];
   const waitForAnswer = () => new Promise<void>((resolve) => answers.push(resolve));
   const sendOrder = vi.fn<(entries: Entry[]) => Promise<void>>().mockImplementation(waitForAnswer);
+  const sendDeletion = vi.fn<(id: number) => Promise<void>>().mockResolvedValue();
   const sendOtherOrder = vi.fn<() => Promise<void>>().mockImplementation(waitForAnswer);
 
   const { result } = renderHook(
@@ -25,7 +26,7 @@ const start = async () => {
       actions: useEntryList<Entry>({
         queryKey: ["list"],
         sendOrder,
-        sendDeletion: () => Promise.resolve(),
+        sendDeletion,
       }),
       otherActions: useEntryList<Entry>({
         queryKey: ["other"],
@@ -52,7 +53,7 @@ const start = async () => {
       await Promise.resolve();
     });
   };
-  return { result, client, loadList, loadOther, sendOrder, answerNext };
+  return { result, client, loadList, loadOther, sendOrder, sendDeletion, answerNext };
 };
 
 describe("reordering", () => {
@@ -104,6 +105,10 @@ describe("reordering", () => {
       result.current.actions.reorder(entries(2, 3, 1));
     });
 
+    await waitFor(() => {
+      expect(result.current.list.data).toEqual(entries(2, 3, 1));
+    });
+    expect(sendOrder).toHaveBeenCalledTimes(1);
     await answerNext();
     await waitFor(() => {
       expect(sendOrder).toHaveBeenCalledTimes(2);
@@ -133,6 +138,51 @@ describe("reordering", () => {
     await waitFor(() => {
       expect([loadList.mock.calls.length, loadOther.mock.calls.length]).toEqual([2, 2]);
     });
+  });
+});
+
+test("an order is sent even when the list has not been loaded", async () => {
+  const sendOrder = vi.fn<(entries: Entry[]) => Promise<void>>().mockResolvedValue();
+  const client = new QueryClient();
+  const { result } = renderHook(
+    () =>
+      useEntryList<Entry>({
+        queryKey: ["list"],
+        sendOrder,
+        sendDeletion: vi.fn<() => Promise<void>>(),
+      }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+
+  act(() => {
+    result.current.reorder(entries(2, 1));
+  });
+
+  await waitFor(() => {
+    expect(sendOrder).toHaveBeenCalledOnce();
+  });
+  expect(client.getQueryData(["list"])).toBeUndefined();
+});
+
+test("a deletion shows at once and waits for the order that was sent before", async () => {
+  const { result, sendDeletion, answerNext } = await start();
+
+  act(() => {
+    result.current.actions.reorder(entries(2, 1, 3));
+    result.current.actions.remove(3);
+  });
+  await waitFor(() => {
+    expect(result.current.list.data).toEqual(entries(2, 1));
+  });
+  expect(sendDeletion).not.toHaveBeenCalled();
+  await answerNext();
+
+  await waitFor(() => {
+    expect(sendDeletion).toHaveBeenCalledExactlyOnceWith(3, expect.anything());
   });
 });
 

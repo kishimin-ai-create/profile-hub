@@ -7,37 +7,43 @@ type EntryListOptions<Entry> = {
   sendDeletion: (id: number) => Promise<void>;
 };
 
-/** Reorders and deletes the entries of a list that a query has loaded. */
+/** Reorders and deletes the entries of a list that a query has loaded. The change shows at once. */
 export const useEntryList = <Entry extends { id: number }>({
   queryKey,
   sendOrder,
   sendDeletion,
 }: EntryListOptions<Entry>) => {
   const queryClient = useQueryClient();
-  const mutationKey = ["reorder", ...queryKey];
+  const mutationKey = ["change", ...queryKey];
 
-  const { mutate: reorder } = useMutation({
+  const show = async (change: (current: Entry[]) => Entry[]) => {
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<Entry[]>(queryKey, (current) => current && change(current));
+  };
+  const inTurn = {
     mutationKey,
-    mutationFn: sendOrder,
-    // One after the other, because each request holds the whole order and the last one has to win.
+    // One after the other, because an order names every entry and has to match what is there.
     scope: { id: mutationKey.join() },
-    onMutate: async (entries) => {
-      await queryClient.cancelQueries({ queryKey });
-      const moved = new Set(entries.map(({ id }) => id));
-      queryClient.setQueryData<Entry[]>(queryKey, (current) =>
-        current?.filter(({ id }) => !moved.has(id)).concat(entries),
-      );
-    },
     onSettled: async () => {
-      // An answer in between would show an order that is already out of date.
+      // An answer in between would show a list that is already out of date.
       if (queryClient.isMutating({ mutationKey }) === 1) {
         await queryClient.invalidateQueries({ queryKey });
       }
     },
+  };
+
+  const { mutate: reorder } = useMutation({
+    ...inTurn,
+    mutationFn: sendOrder,
+    onMutate: (entries) => {
+      const moved = new Set(entries.map(({ id }) => id));
+      return show((current) => [...current.filter(({ id }) => !moved.has(id)), ...entries]);
+    },
   });
   const { mutate: remove } = useMutation({
+    ...inTurn,
     mutationFn: sendDeletion,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onMutate: (deleted) => show((current) => current.filter(({ id }) => id !== deleted)),
   });
 
   return { reorder, remove };

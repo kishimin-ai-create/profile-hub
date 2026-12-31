@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { EntryList } from "./EntryList";
@@ -69,5 +69,19 @@ describe("moving an entry", () => {
     rerender(list([b, a]));
 
     expect(screen.getByLabelText("Elsewhere")).toHaveFocus();
+  });
+});
+
+test("after a deletion the focus stays at the list, which says what happened", async () => {
+  const { rerender } = render(list([a]));
+  await userEvent.click(button("「A」を削除"));
+  await userEvent.click(button("削除する"));
+
+  rerender(list([]));
+
+  expect(screen.getByRole("status")).toHaveTextContent("「A」を削除しました。");
+  expect(screen.getByText("まだ何も登録されていません。")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.getByRole("group", { name: "一覧" })).toHaveFocus();
   });
 });

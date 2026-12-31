@@ -27,12 +27,13 @@ export const EntryList = <Entry extends { id: number }>({
   children,
 }: EntryListProps<Entry>) => {
   const [announcement, setAnnouncement] = useState("");
-  const pressed = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const nextFocus = useRef<HTMLElement>(null);
 
-  // A browser takes the focus away from an element that changes its place in the document.
+  // A browser takes the focus away from an element that changes its place or disappears.
   useLayoutEffect(() => {
     if (document.activeElement === document.body) {
-      pressed.current?.focus();
+      nextFocus.current?.focus();
     }
   }, [entries]);
 
@@ -43,15 +44,15 @@ export const EntryList = <Entry extends { id: number }>({
     }
   };
 
-  if (entries.length === 0) {
-    return <EmptyMessage />;
-  }
   return (
-    <>
+    <div ref={list} role={"group"} aria-label={"一覧"} tabIndex={-1}>
       <p role={"status"} className={"sr-only"}>
         {announcement}
       </p>
-      <ol className={"divide-y divide-line rounded-[14px] border border-line bg-white"}>
+      {entries.length === 0 && <EmptyMessage />}
+      <ol
+        className={"divide-y divide-line rounded-[14px] border border-line bg-white empty:hidden"}
+      >
         {entries.map((entry, index) => {
           const name = nameOf(entry);
           return (
@@ -71,7 +72,7 @@ export const EntryList = <Entry extends { id: number }>({
                     // Not `disabled`, which would take the focus away at the end of the list.
                     aria-disabled={!canMove(entries.length, index, direction)}
                     onClick={(event) => {
-                      pressed.current = event.currentTarget;
+                      nextFocus.current = event.currentTarget;
                       move(index, name, direction);
                     }}
                   >
@@ -81,6 +82,8 @@ export const EntryList = <Entry extends { id: number }>({
                 <DeleteButton
                   name={name}
                   onDelete={() => {
+                    nextFocus.current = list.current;
+                    setAnnouncement(`「${name}」を削除しました。`);
                     onDelete(entry.id);
                   }}
                 />
@@ -89,6 +92,6 @@ export const EntryList = <Entry extends { id: number }>({
           );
         })}
       </ol>
-    </>
+    </div>
   );
 };

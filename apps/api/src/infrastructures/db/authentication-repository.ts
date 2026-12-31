@@ -12,7 +12,7 @@ export const createAuthenticationRepository = (
 ): AuthenticationRepository => ({
   countAttempt: async (address, now, endsAt) => {
     const isOver = lte(signInAttempts.endsAt, new Date(now));
-    const [attempts] = await database
+    const { count } = await database
       .insert(signInAttempts)
       .values({ address, count: 1, endsAt: new Date(endsAt) })
       .onConflictDoUpdate({
@@ -22,8 +22,9 @@ export const createAuthenticationRepository = (
           endsAt: sql`CASE WHEN ${isOver} THEN ${endsAt} ELSE ${signInAttempts.endsAt} END`,
         },
       })
-      .returning({ count: signInAttempts.count });
-    return Number(attempts?.count);
+      .returning({ count: signInAttempts.count })
+      .get();
+    return count;
   },
   forgetAttempts: async (address, now) => {
     await database

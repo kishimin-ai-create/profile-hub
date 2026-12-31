@@ -4,17 +4,16 @@ import { sign, verify } from "hono/jwt";
 import { z } from "zod";
 
 import { type Settings } from "../settings";
-import { type Session } from "../usecases/authentication";
+import { expiryOf, type Session } from "../usecases/authentication";
 
 const algorithm = "HS256";
 
 const claimsSchema = z
-  .object({ sid: z.string(), sub: z.coerce.number(), start: z.number(), exp: z.number() })
-  .transform(({ sid, sub, start, exp }): Session => ({
+  .object({ sid: z.string(), sub: z.coerce.number(), start: z.number() })
+  .transform(({ sid, sub, start }): Session => ({
     id: sid,
     administratorId: sub,
     startedAt: start,
-    expiresAt: exp * 1000,
   }));
 
 /** The session as a signed token in a cookie that no script can read. */
@@ -30,8 +29,10 @@ export const createSessionCookie = ({ jwtSecret, isAdminWebSecure }: Settings) =
   const name = isAdminWebSecure ? "__Host-session" : "session";
 
   return {
+    /** Starts or extends the time until the session ends. */
     write: async (context: Context, session: Session) => {
-      const { id, administratorId, startedAt, expiresAt } = session;
+      const { id, administratorId, startedAt } = session;
+      const expiresAt = expiryOf(session);
       const exp = Math.floor(expiresAt / 1000);
       const claims = { sid: id, sub: String(administratorId), start: startedAt, exp };
       const token = await sign(claims, jwtSecret, algorithm);

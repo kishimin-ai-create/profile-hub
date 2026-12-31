@@ -248,8 +248,10 @@ describe("signing out", () => {
     expect((await call("me", other)).status).toBe(200);
   });
 
-  test("forgets ended sessions whose tokens have expired", async () => {
+  test("remembers an ended session until its tokens have expired", async () => {
     await local.database.insert(revokedSessions).values({ id: "old", expiresAt: new Date(0) });
+    const ended = await signInAsAdministrator();
+    await call("logout", ended, "POST");
 
     await call("logout", await signInAsAdministrator(), "POST");
     const old = await local.database
@@ -258,6 +260,7 @@ describe("signing out", () => {
       .where(eq(revokedSessions.id, "old"));
 
     expect(old).toEqual([]);
+    expect((await call("me", ended)).status).toBe(401);
   });
 });
 

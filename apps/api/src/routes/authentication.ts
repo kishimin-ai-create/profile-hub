@@ -12,7 +12,6 @@ import {
   type Administrator,
   authenticate,
   type AuthenticationRepository,
-  refreshSession,
   signIn,
   signOut,
 } from "../usecases/authentication";
@@ -20,7 +19,7 @@ import {
 type Dependencies = Readonly<{ repository: AuthenticationRepository; cookie: SessionCookie }>;
 
 const credentialsSchema = z.object({
-  email: z.string().trim().pipe(z.email().max(254)),
+  email: z.email().max(254),
   // 256 bits as base64url: the password that the browser stretched.
   passwordKey: z.string().regex(/^[\w-]{43}$/),
 });
@@ -94,7 +93,7 @@ export const sessionRoutes = ({ repository, cookie }: Dependencies) =>
         responses: { 200: administratorAnswer, 401: unauthenticatedAnswer },
       }),
       async (context) => {
-        await cookie.write(context, refreshSession(context.get("session")));
+        await cookie.write(context, context.get("session"));
         return context.json(present(context.get("administrator")));
       },
     )

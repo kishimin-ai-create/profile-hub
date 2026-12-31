@@ -2,6 +2,7 @@ const algorithm = { name: "HMAC", hash: "SHA-256" };
 const encoder = new TextEncoder();
 
 const keyFrom = (salt: Uint8Array<ArrayBuffer>) =>
+  // Stryker disable next-line BooleanLiteral: only a caller who exports the key could notice.
   crypto.subtle.importKey("raw", salt, algorithm, false, ["sign", "verify"]);
 
 /**

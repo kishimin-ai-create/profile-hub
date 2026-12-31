@@ -17,5 +17,15 @@ bun run typecheck
 bun run test
 ```
 
-The application source is not present yet; the endpoints, the data model, and the Drizzle schema
-arrive with their own issues. `bun run dev` therefore has nothing to start.
+The endpoints are not present yet, so `bun run dev` has nothing to start.
+
+## Database
+
+`src/infrastructures/db/schema.ts` defines the tables for Cloudflare D1. The local database lives in
+`.wrangler/`. Delete that directory to start again.
+
+| Command               | Description                                                        |
+| --------------------- | ------------------------------------------------------------------ |
+| `bun run db:generate` | Write a migration to `drizzle/` after the schema changed           |
+| `bun run db:migrate`  | Apply the migrations to the local database                         |
+| `bun run db:seed`     | Fill the empty local database with invented data for both sections |

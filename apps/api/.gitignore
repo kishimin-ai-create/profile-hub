@@ -11,3 +11,6 @@ coverage/
 
 # build output
 dist/
+
+# local D1 database
+.wrangler/

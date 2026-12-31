@@ -22,6 +22,7 @@ migrations. The Drizzle schema has the exact names of tables and columns.
 | `SocialLink` | `section`, `kind`, `url`, `displayOrder`                                                             | `CHECK` on `section`; index on `(section, displayOrder)` |
 
 - `section` allows only `engineering` and `hobby`.
+- A `CHECK` on `Favourite` lets `link` start only with `http://` or `https://`.
 - `technologies` is a JSON array in a text column.
 - `repositoryUrl`, `demoUrl` and `imageUrl` may be empty.
 - `displayOrder` is never UNIQUE.

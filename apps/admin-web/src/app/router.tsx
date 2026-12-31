@@ -11,6 +11,9 @@ import { LoginPage } from "./LoginPage";
 import { refreshSession } from "@/api/endpoints/authentication/authentication";
 import { Loading } from "@/components/Loading";
 import { PageHeading } from "@/components/PageHeading";
+import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
+import { HobbyScreen } from "@/features/hobby/HobbyScreen";
+import { PortfolioScreen } from "@/features/portfolio/PortfolioScreen";
 import { isUnauthenticated } from "@/lib/api-error";
 
 /** Asks the API before every screen. Refreshing also keeps the session of a busy person alive. */
@@ -59,12 +62,12 @@ const protectedRoute = createRoute({
 const dashboardRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/dashboard",
-  component: () => <PageHeading>{"Dashboard"}</PageHeading>,
+  component: DashboardScreen,
 });
 const portfolioRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/portfolio",
-  component: () => <PageHeading>{"Portfolio管理"}</PageHeading>,
+  component: PortfolioScreen,
 });
 const profileRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -74,7 +77,7 @@ const profileRoute = createRoute({
 const hobbyRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/hobby",
-  component: () => <PageHeading>{"Hobby"}</PageHeading>,
+  component: HobbyScreen,
 });
 
 const routeTree = rootRoute.addChildren([

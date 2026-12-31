@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 
 import { type LinkRepository } from "../../usecases/content";
@@ -11,6 +11,7 @@ const columns = {
   kind: socialLinks.kind,
   url: socialLinks.url,
   displayOrder: socialLinks.displayOrder,
+  updatedAt: socialLinks.updatedAt,
 };
 
 /** Keeps the contact links of both sections in D1. */
@@ -27,8 +28,12 @@ export const createLinkRepository = (database: DrizzleD1Database): LinkRepositor
     database.update(socialLinks).set(input).where(eq(socialLinks.id, id)).returning(columns).get(),
   remove: (id) =>
     database.delete(socialLinks).where(eq(socialLinks.id, id)).returning(columns).get(),
+  // An entry that only moved was not changed, so it keeps its time.
   reorder: (ids) =>
     setOrder(database, ids, (id, displayOrder) =>
-      database.update(socialLinks).set({ displayOrder }).where(eq(socialLinks.id, id)),
+      database
+        .update(socialLinks)
+        .set({ displayOrder, updatedAt: sql`${socialLinks.updatedAt}` })
+        .where(eq(socialLinks.id, id)),
     ),
 });

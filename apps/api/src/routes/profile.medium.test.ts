@@ -1,4 +1,13 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { sql } from "drizzle-orm";
 
 import { favourites, profiles, skills, socialLinks } from "../infrastructures/db/schema";
@@ -25,6 +34,8 @@ const visibleFavourite = {
 const favourite = { ...visibleFavourite, displayOrder: 1 };
 const nothing = { profile: null, skills: [], links: { engineering: [], hobby: [] } };
 
+const aTime = expect.any(String);
+
 let api: TestApi;
 
 beforeAll(async () => {
@@ -37,6 +48,9 @@ beforeEach(async () => {
     api.database.delete(socialLinks).where(sql`true`),
     api.database.delete(favourites).where(sql`true`),
   ]);
+});
+afterEach(() => {
+  setSystemTime();
 });
 afterAll(async () => {
   await api.close();
@@ -127,8 +141,8 @@ describe.each([
     const afterUpdate = await readPublic();
     const deletion = await api.administrator("DELETE", `${path}/${id}`);
 
-    expect(await update.json()).toEqual({ id, ...changed });
-    expect(await list.json()).toEqual([{ id, ...changed }]);
+    expect(await update.json()).toEqual({ id, ...changed, updatedAt: aTime });
+    expect(await list.json()).toEqual([{ id, ...changed, updatedAt: aTime }]);
     expect(afterUpdate).toEqual([expect.objectContaining({ id, ...change })]);
     expect(deletion.status).toBe(204);
     expect(await readPublic()).toEqual([]);
@@ -145,6 +159,18 @@ describe.each([
     expect(before).toMatchObject([{ id: first.id }, { id: last.id }]);
     expect(response.status).toBe(204);
     expect(await readPublic()).toMatchObject([{ id: last.id }, { id: first.id }]);
+  });
+
+  test("do not count as changed because they moved", async () => {
+    const { id } = await add(resource, entry);
+    const before = await api.administrator("GET", path);
+    setSystemTime(Date.now() + 60_000);
+
+    await api.administrator("PATCH", `${path}/order`, { ...scope, ids: [id] });
+    const after = await api.administrator("GET", path);
+
+    const [{ updatedAt } = {}] = (await before.json()) as { updatedAt?: string }[];
+    expect(await after.json()).toMatchObject([{ id, updatedAt }]);
   });
 
   test("cannot be read or changed without signing in", async () => {
@@ -191,7 +217,7 @@ test("the list of links can be limited to one section", async () => {
 
   const response = await api.administrator("GET", "/api/admin/links?section=hobby");
 
-  expect(await response.json()).toEqual([{ ...link, id, section: "hobby" }]);
+  expect(await response.json()).toEqual([{ ...link, id, section: "hobby", updatedAt: aTime }]);
 });
 
 test("the email link leads to an email address", async () => {

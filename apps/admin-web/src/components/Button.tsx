@@ -12,6 +12,6 @@ export const Button = ({ appearance = "primary", className = "", ...props }: But
   <button
     type={"button"}
     {...props}
-    className={`min-h-11 cursor-pointer rounded-[10px] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${styles[appearance]} ${className}`}
+    className={`min-h-11 cursor-pointer rounded-[10px] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${styles[appearance]} ${className}`}
   />
 );

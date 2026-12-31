@@ -13,6 +13,10 @@ export const listFavouritesResponseIdMax = 9007199254740991;
 export const listFavouritesResponseDisplayOrderMin = 0;
 export const listFavouritesResponseDisplayOrderMax = 9007199254740991;
 
+export const listFavouritesResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const ListFavouritesResponseItem = zod.object({
   id: zod.int().min(listFavouritesResponseIdMin).max(listFavouritesResponseIdMax),
   name: zod.string(),
@@ -22,6 +26,7 @@ export const ListFavouritesResponseItem = zod.object({
     .int()
     .min(listFavouritesResponseDisplayOrderMin)
     .max(listFavouritesResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(listFavouritesResponseUpdatedAtRegExp),
 });
 export const ListFavouritesResponse = zod.array(ListFavouritesResponseItem);
 
@@ -50,6 +55,10 @@ export const createFavouriteResponseIdMax = 9007199254740991;
 export const createFavouriteResponseDisplayOrderMin = 0;
 export const createFavouriteResponseDisplayOrderMax = 9007199254740991;
 
+export const createFavouriteResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const CreateFavouriteResponse = zod.object({
   id: zod.int().min(createFavouriteResponseIdMin).max(createFavouriteResponseIdMax),
   name: zod.string(),
@@ -59,6 +68,7 @@ export const CreateFavouriteResponse = zod.object({
     .int()
     .min(createFavouriteResponseDisplayOrderMin)
     .max(createFavouriteResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(createFavouriteResponseUpdatedAtRegExp),
 });
 
 export const reorderFavouritesBodyIdsItemExclusiveMin = 0;
@@ -104,6 +114,10 @@ export const updateFavouriteResponseIdMax = 9007199254740991;
 export const updateFavouriteResponseDisplayOrderMin = 0;
 export const updateFavouriteResponseDisplayOrderMax = 9007199254740991;
 
+export const updateFavouriteResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const UpdateFavouriteResponse = zod.object({
   id: zod.int().min(updateFavouriteResponseIdMin).max(updateFavouriteResponseIdMax),
   name: zod.string(),
@@ -113,6 +127,7 @@ export const UpdateFavouriteResponse = zod.object({
     .int()
     .min(updateFavouriteResponseDisplayOrderMin)
     .max(updateFavouriteResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(updateFavouriteResponseUpdatedAtRegExp),
 });
 
 export const deleteFavouritePathIdExclusiveMin = 0;

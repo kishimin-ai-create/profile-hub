@@ -53,16 +53,16 @@ The monorepo, the shared lint baseline, and the CI workflows are in place. The a
 themselves are scaffolds: each one builds, lints, type checks, and runs its tests, but none of the
 product features exist yet.
 
-| Area              | State                                                                      |
-| ----------------- | -------------------------------------------------------------------------- |
-| `apps/api`        | The foundation, the health check, the D1 schema. No product endpoints yet  |
-| `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
-| `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens        |
-| `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
-| `packages/ui`     | Empty on purpose until the design token set is settled                     |
-| Requirements      | None. The predecessor's documents were removed and have no replacement yet |
-| Deployment        | Nothing configured. `infra/` is a placeholder                              |
-| Container images  | Only `apps/api` has a Dockerfile, and it expects sources that do not exist |
+| Area              | State                                                                       |
+| ----------------- | --------------------------------------------------------------------------- |
+| `apps/api`        | The foundation, the authentication, the D1 schema. No product endpoints yet |
+| `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages              |
+| `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens         |
+| `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base  |
+| `packages/ui`     | Empty on purpose until the design token set is settled                      |
+| Requirements      | None. The predecessor's documents were removed and have no replacement yet  |
+| Deployment        | Nothing configured. `infra/` is a placeholder                               |
+| Container images  | Only `apps/api` has a Dockerfile, and it expects sources that do not exist  |
 
 The lint baseline is ported from [mojica](https://github.com/kishimin/mojica); see
 `packages/config/README.md` for what is enforced. The remaining work — the data model, the
@@ -77,7 +77,7 @@ endpoints, the screens, i18n, SEO, and deployment — is tracked in the issue tr
 | -------------------- | ------- |
 | Bun                  | 1.3.13  |
 | TypeScript           | 5.9.3   |
-| Hono                 | 4.13.5  |
+| Hono                 | 4.13.28 |
 | Drizzle ORM          | 0.45.2  |
 | Vite                 | 7.3.6   |
 | React                | 19.2.8  |

@@ -4,10 +4,14 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { openAPIRouteHandler } from "hono-openapi";
 
+import { type ApplicationEnvironment } from "./environment";
 import { answerErrors } from "./errors/error-response";
+import { createAuthenticationRepository } from "./infrastructures/db/authentication-repository";
 import { createHealthRepository } from "./infrastructures/db/health-repository";
 import { allowOrigins } from "./middleware/allow-origins";
 import { logRequests, type RequestLogger } from "./middleware/log-requests";
+import { createSessionCookie } from "./middleware/session-cookie";
+import { requireAdministrator, sessionRoutes, signInRoutes } from "./routes/authentication";
 import { healthRoutes } from "./routes/health";
 import { type Settings } from "./settings";
 
@@ -19,7 +23,7 @@ type Dependencies = Readonly<{
 
 /** Puts the API together. Public routes go under `/api/public`, those of the admin under `/api/admin`. */
 export const createApp = ({ database, settings, logger }: Dependencies) => {
-  const app = new Hono();
+  const app = new Hono<ApplicationEnvironment>();
   answerErrors(app, logger);
   app.use(logRequests(logger));
   app.use(secureHeaders());
@@ -27,6 +31,16 @@ export const createApp = ({ database, settings, logger }: Dependencies) => {
   app.use(cors({ origin: [...settings.allowedOrigins] }));
 
   app.route("/api/health", healthRoutes(createHealthRepository(database)));
+
+  const authentication = {
+    repository: createAuthenticationRepository(database),
+    cookie: createSessionCookie(settings),
+  };
+  // Signing in stands before the guard, and everything else of the admin space behind it.
+  app.route("/api/admin/auth", signInRoutes(authentication));
+  app.use("/api/admin/*", requireAdministrator(authentication));
+  app.route("/api/admin/auth", sessionRoutes(authentication));
+
   app.get(
     "/openapi.json",
     openAPIRouteHandler(app, {

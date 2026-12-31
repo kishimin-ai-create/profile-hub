@@ -38,6 +38,7 @@ It runs on Cloudflare Workers, so the application code uses no `Bun.*` API.
 | `src/routes`          | HTTP: validates the request, calls a use case, describes itself          |
 | `src/usecases`        | What the application does, and the repositories it needs                 |
 | `src/infrastructures` | Those repositories on D1                                                 |
+| `src/middleware`      | What several routes need: validation, origins, the session cookie, logs  |
 | `src/errors`          | `ApplicationError` for expected failures, and the one shape of an answer |
 
 ## Database
@@ -50,3 +51,14 @@ It runs on Cloudflare Workers, so the application code uses no `Bun.*` API.
 | `bun run db:generate` | Write a migration to `drizzle/` after the schema changed           |
 | `bun run db:migrate`  | Apply the migrations to the local database                         |
 | `bun run db:seed`     | Fill the empty local database with invented data for both sections |
+
+## Administrator
+
+```bash
+bun run admin:create admin@example.com
+```
+
+It asks for the password and registers the administrator in the local database. With `--remote` at
+the end it does so in production, with the Cloudflare account of the owner. Nobody can sign up on
+the site. The strength of the password is what protects a leaked database, so use a password
+manager.

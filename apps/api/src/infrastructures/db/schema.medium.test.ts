@@ -4,24 +4,23 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
 import { eq, sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/d1/migrator";
 
-import { openLocalDatabase } from "./local-database";
+import { openTestDatabase } from "../../tests/test-database";
 import * as schema from "./schema";
 import { seed } from "./seed";
 
 const { favourites, portfolios, skills, socialLinks, users } = schema;
-const migrationsFolder = join(import.meta.dirname, "../../../drizzle");
+
+const snapshots = join(import.meta.dirname, "../../../drizzle/meta");
 
 const aPortfolio = { name: "A", summary: "B", technologies: ["C"], displayOrder: 1 };
 const aFavourite = { name: "A", description: "B", link: "https://example.com", displayOrder: 1 };
 const aSocialLink = { kind: "github", url: "https://example.com", displayOrder: 1 };
 
-let local: Awaited<ReturnType<typeof openLocalDatabase>>;
+let local: Awaited<ReturnType<typeof openTestDatabase>>;
 
 beforeAll(async () => {
-  local = await openLocalDatabase({ persist: false });
-  await migrate(local.database, { migrationsFolder });
+  local = await openTestDatabase();
 });
 
 afterAll(async () => {
@@ -33,7 +32,7 @@ const failsWith = (message: string) => ({
 });
 
 describe("the migrations", () => {
-  test("create exactly the six agreed tables", async () => {
+  test("create exactly the six agreed tables and the two of the authentication", async () => {
     const tables = await local.database.all<{ name: string }>(
       sql`SELECT name FROM sqlite_master WHERE type = 'table'
           AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'
@@ -44,6 +43,8 @@ describe("the migrations", () => {
       "favourites",
       "portfolios",
       "profiles",
+      "revoked_sessions",
+      "sign_in_attempts",
       "skills",
       "social_links",
       "users",
@@ -51,11 +52,11 @@ describe("the migrations", () => {
   });
 
   test("leave nothing of the schema out", async () => {
-    const latest = readdirSync(join(migrationsFolder, "meta"))
+    const latest = readdirSync(snapshots)
       .filter((name) => name.endsWith("_snapshot.json"))
       .sort()
       .at(-1);
-    const migrated = await Bun.file(join(migrationsFolder, "meta", String(latest))).json();
+    const migrated = await Bun.file(join(snapshots, String(latest))).json();
 
     const missing = await generateSQLiteMigration(
       migrated,
@@ -162,8 +163,7 @@ describe("the database", () => {
 });
 
 test("the seed fills both sections", async () => {
-  const seeded = await openLocalDatabase({ persist: false });
-  await migrate(seeded.database, { migrationsFolder });
+  const seeded = await openTestDatabase();
 
   await seed(seeded.database);
   const projects = await seeded.database.select().from(portfolios).orderBy(portfolios.section);

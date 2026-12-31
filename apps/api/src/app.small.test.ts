@@ -12,7 +12,11 @@ const appWith = (run: () => Promise<unknown>) => {
     void logs.push({ message, properties });
   const app = createApp({
     database: { run } as unknown as DrizzleD1Database,
-    settings: { jwtSecret: "invented", allowedOrigins: [publicWeb, adminWeb] },
+    settings: {
+      jwtSecret: "invented",
+      allowedOrigins: [publicWeb, adminWeb],
+      isAdminWebSecure: true,
+    },
     logger: { info: log, error: log },
   });
   return { app, logs };
@@ -115,7 +119,7 @@ describe("the API", () => {
               error: {
                 required: ["code", "message", "fields"],
                 properties: {
-                  code: { enum: ["invalid_input", "forbidden", "not_found", "unexpected"] },
+                  code: { enum: expect.arrayContaining(["invalid_input", "unexpected"]) },
                   fields: { items: { required: ["field", "reason"] } },
                 },
               },

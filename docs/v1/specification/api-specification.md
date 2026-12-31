@@ -27,8 +27,19 @@ has the exact schemas.
 - The API stores a salted hash of that result and compares in constant time.
 - The session is a JWT in a cookie. It expires, and it is rejected after signing out. The console
   forwards `/api` to the API, so the cookie belongs to the console.
+- A session ends after one hour without a refresh, and after one day in any case.
+- Five attempts to sign in are possible from one address within 15 minutes. A successful one starts
+  the count again. An IPv6 network of 64 bits counts as one address.
 - Failed attempts and revoked sessions are kept in the database, because nothing in memory survives
   between requests.
+
+What the cookie means for attacks from a browser:
+
+| Attack                        | Protection                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A script steals the session   | `HttpOnly`: no script can read the token. An injected script could still act while the console is open, so the console renders no HTML from input                  |
+| Another site calls the API    | `SameSite=Strict`: the cookie does not go along. The API also refuses every origin that is not configured                                                          |
+| A sibling site sets a session | The prefix `__Host-` binds the cookie to the console over HTTPS. Development over HTTP goes without prefix and `Secure`, because Safari would not store the cookie |
 
 ## Admin
 
@@ -60,14 +71,14 @@ The list of projects can be filtered by section, and `order` applies to one sect
 
 ## Errors
 
-| Status | When                                                             |
-| ------ | ---------------------------------------------------------------- |
-| 400    | The input is invalid. The answer names each field and the reason |
-| 401    | The admin space is called without a valid session                |
-| 403    | A page of a site that is not allowed calls the API               |
-| 404    | The address or the entry does not exist                          |
-| 429    | There were too many failed sign-ins                              |
-| 500    | Something unexpected failed. The answer has no details           |
+| Status | When                                                                                                           |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| 400    | The input is invalid. The answer names each field and the reason                                               |
+| 401    | The admin space is called without a valid session (`unauthenticated`), or signing in failed (`sign_in_failed`) |
+| 403    | A page of a site that is not allowed calls the API                                                             |
+| 404    | The address or the entry does not exist                                                                        |
+| 429    | There were too many failed sign-ins                                                                            |
+| 500    | Something unexpected failed. The answer has no details                                                         |
 
 All of them share one shape. `fields` is empty unless input is invalid.
 

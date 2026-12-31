@@ -6,9 +6,6 @@ process.env["CLOUDFLARE_CF_FETCH_ENABLED"] = "false";
 
 /** Opens the local D1 database that `wrangler.jsonc` describes. */
 export const openLocalDatabase = async (options: GetPlatformProxyOptions = {}) => {
-  const { env, dispose } = await getPlatformProxy<{ DB: AnyD1Database }>({
-    ...options,
-    remoteBindings: false,
-  });
+  const { env, dispose } = await getPlatformProxy<{ DB: AnyD1Database }>(options);
   return { database: drizzle(env.DB), close: dispose };
 };

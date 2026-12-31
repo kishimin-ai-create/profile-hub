@@ -17,6 +17,7 @@ const commonColumns = {
 
 const displayOrder = integer("display_order").notNull();
 // SQLite does not enforce an enum by itself, so both tables add a CHECK.
+// Stryker disable next-line ObjectLiteral: Drizzle uses the enum only as a type.
 const section = text("section", { enum: sections }).notNull();
 const allowedSection = sql.raw(`section IN (${sections.map((name) => `'${name}'`).join(", ")})`);
 

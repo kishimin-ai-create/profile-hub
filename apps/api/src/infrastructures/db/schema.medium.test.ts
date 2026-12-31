@@ -156,8 +156,8 @@ describe("the database", () => {
       .where(eq(skills.id, Number(created?.id)))
       .returning();
 
-    expect(Number(created?.createdAt)).toBeWithin(before - 1000, Date.now() + 1000);
-    expect(Number(updated?.updatedAt)).toBeWithin(before - 1000, Date.now() + 1000);
+    expect(created?.createdAt.getTime()).toBeWithin(before - 1000, Date.now() + 1000);
+    expect(updated?.updatedAt.getTime()).toBeWithin(before - 1000, Date.now() + 1000);
   });
 });
 
@@ -172,4 +172,5 @@ test("the seed fills both sections", async () => {
 
   expect(projects.map(({ section }) => section)).toEqual(["engineering", "hobby"]);
   expect(links.map(({ section }) => section)).toEqual(["engineering", "hobby"]);
+  expect(projects.map(({ technologies }) => technologies.length)).not.toContain(0);
 });

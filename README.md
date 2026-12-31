@@ -55,7 +55,7 @@ product features exist yet.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
-| `apps/api`        | Configuration and the Drizzle config factory. No routes, no schema         |
+| `apps/api`        | The D1 schema, its migrations and seed data. No routes                     |
 | `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
 | `apps/admin-web`  | Vite scaffold that renders a placeholder. No auth guard, no screens        |
 | `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
@@ -233,8 +233,8 @@ bun run test
 
 ### `bun run dev` exits immediately in `apps/api`
 
-The script runs `src/index.ts`, and `apps/api/src/` does not exist yet. The API entry point and its
-routes arrive with their own issues.
+The script runs `src/index.ts`, which does not exist yet. The API entry point and its routes arrive
+with their own issues.
 
 ### `Cannot find type definition file for 'bun-types'`
 
@@ -253,12 +253,11 @@ reported so the same violation is never printed twice.
 list in `packages/config/eslint/react.mjs`, or it will be silently exempt from
 `boundaries/dependencies`.
 
-### `docker build` fails on `COPY drizzle ./drizzle`
+### `docker build` fails in `apps/api`
 
-`apps/api/Dockerfile` copies two directories that do not exist yet — `drizzle/` for the migrations
-and `src/` for the application. `drizzle/` is copied first, so that is the line the build stops on.
-The frontends have no Dockerfile at all; container images and the delivery method are settled in the
-deployment issue.
+`apps/api/Dockerfile` copies a `bun.lock` that exists only at the repository root, and starts
+`src/index.ts`, which does not exist yet. The applications will run on Cloudflare Workers, so what
+happens to the image is settled in the deployment issue, #24.
 
 <p align="right">(<a href="#top">back to top</a>)</p>
 

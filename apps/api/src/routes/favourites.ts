@@ -5,7 +5,7 @@ import { z } from "zod";
 import { type FavouriteRepository } from "../usecases/content";
 import { answer } from "./answers";
 import { collectionRoutes, wholeList } from "./collection";
-import { displayOrder, id, requiredText, webAddress } from "./fields";
+import { displayOrder, id, requiredText, updatedAt, webAddress } from "./fields";
 
 const inputSchema = z.object({
   name: requiredText(100),
@@ -16,7 +16,9 @@ const inputSchema = z.object({
 const publicFavouriteSchema = z
   .object({ id, name: z.string(), description: z.string(), link: z.string() })
   .meta({ ref: "PublicFavourite" });
-const favouriteSchema = publicFavouriteSchema.extend({ displayOrder }).meta({ ref: "Favourite" });
+const favouriteSchema = publicFavouriteSchema
+  .extend({ displayOrder, updatedAt })
+  .meta({ ref: "Favourite" });
 
 /** What a visitor reads on the Hobby page. */
 export const publicFavouriteRoutes = (repository: FavouriteRepository) =>

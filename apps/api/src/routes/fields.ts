@@ -17,6 +17,7 @@ export const linkAddress = z.union(
 export const section = z.enum(SECTIONS);
 export const displayOrder = z.int().min(0);
 export const id = z.int();
+export const updatedAt = z.iso.datetime();
 
 /** Text that a person has to enter. */
 export const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum);

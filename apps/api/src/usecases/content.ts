@@ -2,7 +2,7 @@ import { type Section } from "@profile-hub/types";
 
 import { type CollectionRepository } from "./collection";
 
-type Entry<Input> = Input & Readonly<{ id: number }>;
+type Entry<Input> = Input & Readonly<{ id: number; updatedAt: Date }>;
 type Repository<Input> = CollectionRepository<Input, Entry<Input>>;
 
 export type ProjectInput = Readonly<{

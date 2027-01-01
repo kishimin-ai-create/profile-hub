@@ -7,7 +7,7 @@ import { getEntry } from "../usecases/collection";
 import { type PortfolioRepository } from "../usecases/content";
 import { answer, invalidInput, notFound, unauthenticated } from "./answers";
 import { collectionRoutes, listOfSection } from "./collection";
-import { displayOrder, idParameter, requiredText, section, webAddress } from "./fields";
+import { displayOrder, idParameter, requiredText, section, updatedAt, webAddress } from "./fields";
 
 const optionalAddress = webAddress.nullable().default(null);
 const inputSchema = z.object({
@@ -35,7 +35,7 @@ const publicProjectSchema = z
   })
   .meta({ ref: "PublicProject" });
 const projectSchema = publicProjectSchema
-  .extend({ displayOrder: z.int() })
+  .extend({ displayOrder: z.int(), updatedAt })
   .meta({ ref: "Project" });
 
 // Zod leaves out every field that the schema does not name.

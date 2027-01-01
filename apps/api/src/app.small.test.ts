@@ -134,10 +134,12 @@ describe("the API", () => {
         schemas: {
           Health: { required: ["status"], properties: { status: { const: "healthy" } } },
           Administrator: { required: ["email"] },
-          Project: { required: expect.arrayContaining(["name", "displayOrder"]) },
-          Skill: { required: ["id", "name", "displayOrder"] },
-          Link: { required: ["id", "kind", "url", "section", "displayOrder"] },
-          Favourite: { required: ["id", "name", "description", "link", "displayOrder"] },
+          Project: { required: expect.arrayContaining(["name", "displayOrder", "updatedAt"]) },
+          Skill: { required: ["id", "name", "displayOrder", "updatedAt"] },
+          Link: { required: ["id", "kind", "url", "section", "displayOrder", "updatedAt"] },
+          Favourite: {
+            required: ["id", "name", "description", "link", "displayOrder", "updatedAt"],
+          },
           Profile: { required: ["name", "title", "bio", "avatar"] },
           PublicSkill: { required: ["id", "name"] },
           PublicLink: { required: ["id", "kind", "url"] },

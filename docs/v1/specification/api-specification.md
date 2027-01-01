@@ -54,6 +54,9 @@ All of these need a session, and so does everything under Authentication except 
 The lists of projects and contact links can be filtered by section, and `order` applies to one
 section. It takes every entry of the list exactly once: `{ "section": "hobby", "ids": [3, 1, 2] }`.
 
+Every entry of the admin space has `updatedAt`, the time of its last change. Moving an entry in its
+list is no change.
+
 ## Health
 
 `GET /api/health` needs no authentication. It succeeds only when the API reaches its database.

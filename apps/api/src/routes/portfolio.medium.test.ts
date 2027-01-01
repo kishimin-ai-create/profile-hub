@@ -1,4 +1,13 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { sql } from "drizzle-orm";
 
 import { portfolios } from "../infrastructures/db/schema";
@@ -19,6 +28,8 @@ const visible = {
 };
 const project = { ...visible, displayOrder: 1 };
 
+const aTime = expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+
 let api: TestApi;
 
 beforeAll(async () => {
@@ -26,6 +37,9 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await api.database.delete(portfolios).where(sql`true`);
+});
+afterEach(() => {
+  setSystemTime();
 });
 afterAll(async () => {
   await api.close();
@@ -77,9 +91,9 @@ describe.each(["engineering", "hobby"])("the administrator, in the section %s", 
     const deletion = await api.administrator("DELETE", path);
 
     expect(added).toEqual(["Sample Board"]);
-    expect(await update.json()).toEqual({ id, ...changed });
+    expect(await update.json()).toEqual({ id, ...changed, updatedAt: aTime });
     expect(afterUpdate).toEqual(["New name"]);
-    expect(await read.json()).toEqual({ id, ...changed });
+    expect(await read.json()).toEqual({ id, ...changed, updatedAt: aTime });
     expect(deletion.status).toBe(204);
     expect(await namesIn(section)).toEqual([]);
   });
@@ -116,7 +130,9 @@ describe("the administrator", () => {
       expect.objectContaining({ id: engineering.id }),
       expect.objectContaining({ id: hobby.id }),
     ]);
-    expect(await some.json()).toEqual([{ ...project, id: hobby.id, section: "hobby" }]);
+    expect(await some.json()).toEqual([
+      { ...project, id: hobby.id, section: "hobby", updatedAt: aTime },
+    ]);
   });
 
   test("may leave the addresses out", async () => {
@@ -165,6 +181,19 @@ describe("the administrator", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { fields: [{ field: "section" }] } });
+  });
+
+  test("does not count a project as changed because it moved", async () => {
+    const { id } = await add();
+    const before = await api.administrator("GET", `/api/admin/portfolio/${id}`);
+    setSystemTime(Date.now() + 60_000);
+
+    const order = { section: "engineering", ids: [id] };
+    await api.administrator("PATCH", "/api/admin/portfolio/order", order);
+    const after = await api.administrator("GET", `/api/admin/portfolio/${id}`);
+
+    const { updatedAt } = (await before.json()) as { updatedAt: string };
+    expect(await after.json()).toMatchObject({ updatedAt });
   });
 
   test("may order a section without projects", async () => {

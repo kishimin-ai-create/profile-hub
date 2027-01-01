@@ -17,6 +17,10 @@ export const listProjectsResponseIdMax = 9007199254740991;
 export const listProjectsResponseDisplayOrderMin = -9007199254740991;
 export const listProjectsResponseDisplayOrderMax = 9007199254740991;
 
+export const listProjectsResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const ListProjectsResponseItem = zod.object({
   id: zod.int().min(listProjectsResponseIdMin).max(listProjectsResponseIdMax),
   section: zod.enum(["engineering", "hobby"]),
@@ -30,6 +34,7 @@ export const ListProjectsResponseItem = zod.object({
     .int()
     .min(listProjectsResponseDisplayOrderMin)
     .max(listProjectsResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(listProjectsResponseUpdatedAtRegExp),
 });
 export const ListProjectsResponse = zod.array(ListProjectsResponseItem);
 
@@ -82,6 +87,10 @@ export const createProjectResponseIdMax = 9007199254740991;
 export const createProjectResponseDisplayOrderMin = -9007199254740991;
 export const createProjectResponseDisplayOrderMax = 9007199254740991;
 
+export const createProjectResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const CreateProjectResponse = zod.object({
   id: zod.int().min(createProjectResponseIdMin).max(createProjectResponseIdMax),
   section: zod.enum(["engineering", "hobby"]),
@@ -95,6 +104,7 @@ export const CreateProjectResponse = zod.object({
     .int()
     .min(createProjectResponseDisplayOrderMin)
     .max(createProjectResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(createProjectResponseUpdatedAtRegExp),
 });
 
 export const reorderProjectsBodyIdsItemExclusiveMin = 0;
@@ -165,6 +175,10 @@ export const updateProjectResponseIdMax = 9007199254740991;
 export const updateProjectResponseDisplayOrderMin = -9007199254740991;
 export const updateProjectResponseDisplayOrderMax = 9007199254740991;
 
+export const updateProjectResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const UpdateProjectResponse = zod.object({
   id: zod.int().min(updateProjectResponseIdMin).max(updateProjectResponseIdMax),
   section: zod.enum(["engineering", "hobby"]),
@@ -178,6 +192,7 @@ export const UpdateProjectResponse = zod.object({
     .int()
     .min(updateProjectResponseDisplayOrderMin)
     .max(updateProjectResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(updateProjectResponseUpdatedAtRegExp),
 });
 
 export const deleteProjectPathIdExclusiveMin = 0;
@@ -202,6 +217,10 @@ export const getProjectResponseIdMax = 9007199254740991;
 export const getProjectResponseDisplayOrderMin = -9007199254740991;
 export const getProjectResponseDisplayOrderMax = 9007199254740991;
 
+export const getProjectResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const GetProjectResponse = zod.object({
   id: zod.int().min(getProjectResponseIdMin).max(getProjectResponseIdMax),
   section: zod.enum(["engineering", "hobby"]),
@@ -215,4 +234,5 @@ export const GetProjectResponse = zod.object({
     .int()
     .min(getProjectResponseDisplayOrderMin)
     .max(getProjectResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(getProjectResponseUpdatedAtRegExp),
 });

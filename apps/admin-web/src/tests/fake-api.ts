@@ -28,6 +28,9 @@ export const startFakeApi = () => {
     session.isActive ? answer() : failure(401, "unauthenticated");
   const signIns: unknown[] = [];
   const server = setupServer(
+    // Nothing is registered unless a test says so.
+    http.get("*/api/admin/portfolio", () => HttpResponse.json([])),
+    http.get("*/api/admin/favourites", () => HttpResponse.json([])),
     http.post(`${auth}/login`, async ({ request }) => {
       const credentials = await request.json();
       signIns.push(credentials);

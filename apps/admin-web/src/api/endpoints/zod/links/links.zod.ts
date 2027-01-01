@@ -17,6 +17,10 @@ export const listLinksResponseIdMax = 9007199254740991;
 export const listLinksResponseDisplayOrderMin = 0;
 export const listLinksResponseDisplayOrderMax = 9007199254740991;
 
+export const listLinksResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const ListLinksResponseItem = zod.object({
   id: zod.int().min(listLinksResponseIdMin).max(listLinksResponseIdMax),
   kind: zod.enum(["github", "articles", "email", "x"]),
@@ -26,6 +30,7 @@ export const ListLinksResponseItem = zod.object({
     .int()
     .min(listLinksResponseDisplayOrderMin)
     .max(listLinksResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(listLinksResponseUpdatedAtRegExp),
 });
 export const ListLinksResponse = zod.array(ListLinksResponseItem);
 
@@ -49,6 +54,10 @@ export const createLinkResponseIdMax = 9007199254740991;
 export const createLinkResponseDisplayOrderMin = 0;
 export const createLinkResponseDisplayOrderMax = 9007199254740991;
 
+export const createLinkResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const CreateLinkResponse = zod.object({
   id: zod.int().min(createLinkResponseIdMin).max(createLinkResponseIdMax),
   kind: zod.enum(["github", "articles", "email", "x"]),
@@ -58,6 +67,7 @@ export const CreateLinkResponse = zod.object({
     .int()
     .min(createLinkResponseDisplayOrderMin)
     .max(createLinkResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(createLinkResponseUpdatedAtRegExp),
 });
 
 export const reorderLinksBodyIdsItemExclusiveMin = 0;
@@ -97,6 +107,10 @@ export const updateLinkResponseIdMax = 9007199254740991;
 export const updateLinkResponseDisplayOrderMin = 0;
 export const updateLinkResponseDisplayOrderMax = 9007199254740991;
 
+export const updateLinkResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const UpdateLinkResponse = zod.object({
   id: zod.int().min(updateLinkResponseIdMin).max(updateLinkResponseIdMax),
   kind: zod.enum(["github", "articles", "email", "x"]),
@@ -106,6 +120,7 @@ export const UpdateLinkResponse = zod.object({
     .int()
     .min(updateLinkResponseDisplayOrderMin)
     .max(updateLinkResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(updateLinkResponseUpdatedAtRegExp),
 });
 
 export const deleteLinkPathIdExclusiveMin = 0;

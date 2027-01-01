@@ -7,20 +7,27 @@ import { EditorForm } from "@/components/EditorForm";
 import { SelectField } from "@/components/SelectField";
 import { TextArea } from "@/components/TextArea";
 import { TextField } from "@/components/TextField";
-import { nameList, optionalAddress, requiredSection, requiredText } from "@/lib/form-schemas";
+import {
+  joinNames,
+  nameList,
+  optionalAddress,
+  requiredSection,
+  requiredText,
+} from "@/lib/form-schemas";
 import { sectionLabels } from "@/lib/sections";
 import type { Project } from "@/models";
 import { nextOrder } from "@/utils/next-order";
 
-const projectSchema = z.object({
-  section: requiredSection,
-  name: requiredText("名前", 100),
-  summary: requiredText("概要", 1000),
-  repositoryUrl: optionalAddress,
-  demoUrl: optionalAddress,
-  technologies: nameList,
-  imageUrl: optionalAddress,
-});
+const projectSchema = (technologies: readonly string[]) =>
+  z.object({
+    section: requiredSection,
+    name: requiredText("名前", 100),
+    summary: requiredText("概要", 1000),
+    repositoryUrl: optionalAddress,
+    demoUrl: optionalAddress,
+    technologies: nameList(technologies),
+    imageUrl: optionalAddress,
+  });
 
 type ProjectEditorProps = {
   /** Nothing means a new project. */
@@ -30,26 +37,23 @@ type ProjectEditorProps = {
 
 export const ProjectEditor = ({ project, projects }: ProjectEditorProps) => {
   const navigate = useNavigate();
+  const technologies = project?.technologies ?? [];
   const form = useForm({
-    resolver: zodResolver(projectSchema),
+    resolver: zodResolver(projectSchema(technologies)),
     defaultValues: {
       section: project?.section ?? ("" as Project["section"]),
       name: project?.name ?? "",
       summary: project?.summary ?? "",
       repositoryUrl: project?.repositoryUrl ?? "",
       demoUrl: project?.demoUrl ?? "",
-      technologies: project?.technologies.join(", ") ?? "",
+      technologies: joinNames(technologies),
       imageUrl: project?.imageUrl ?? "",
     },
   });
   const { register, formState } = form;
-  const { errors, dirtyFields } = formState;
+  const { errors } = formState;
 
-  const save = (input: z.output<typeof projectSchema>) => {
-    // A name with a comma in it would fall apart, so names that nobody touched stay as they are.
-    // Stryker disable next-line OptionalChaining: a new project cannot be saved without touching them.
-    const untouched = dirtyFields.technologies ? undefined : project?.technologies;
-    const values = { ...input, technologies: untouched ?? input.technologies };
+  const save = (values: z.output<ReturnType<typeof projectSchema>>) => {
     if (project?.section === values.section) {
       return updateProject(project.id, { ...values, displayOrder: project.displayOrder });
     }

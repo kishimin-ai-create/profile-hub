@@ -1,6 +1,12 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { nameList, optionalAddress, requiredAddress, requiredText } from "./form-schemas";
+import {
+  joinNames,
+  nameList,
+  optionalAddress,
+  requiredAddress,
+  requiredText,
+} from "./form-schemas";
 
 const reasonOf = (result: { error?: { issues: { message: string }[] } | undefined }) =>
   result.error?.issues.map(({ message }) => message);
@@ -16,7 +22,7 @@ describe("nameList", () => {
         fc.array(name, { minLength: 1, maxLength: 50 }),
         fc.constantFrom(",", ", ", "、", "\n", " ,, "),
         (names, separator) => {
-          expect(nameList.parse(names.join(separator))).toEqual(names);
+          expect(nameList([]).parse(names.join(separator))).toEqual(names);
         },
       ),
     );
@@ -27,14 +33,22 @@ describe("nameList", () => {
     [Array.from({ length: 51 }, () => "a").join(), "技術は 50 個以内で入力してください。"],
     [`a,${"b".repeat(51)}`, "技術の名前は、それぞれ 50 文字以内で入力してください。"],
   ])("refuses %s", (text, reason) => {
-    expect(reasonOf(nameList.safeParse(text))).toEqual([reason]);
+    expect(reasonOf(nameList([]).safeParse(text))).toEqual([reason]);
   });
 });
 
 test("a name in a list may have 50 characters", () => {
   const name = "a".repeat(50);
 
-  expect(nameList.parse(name)).toEqual([name]);
+  expect(nameList([]).parse(name)).toEqual([name]);
+});
+
+test("names that nobody edited stay as they are, even with commas", () => {
+  const stored = ["Sample, Inc. SDK", ...Array.from({ length: 49 }, () => "a")];
+  const schema = nameList(stored);
+
+  expect(schema.parse(joinNames(stored))).toEqual(stored);
+  expect(schema.parse("Sample, Inc. SDK")).toEqual(["Sample", "Inc. SDK"]);
 });
 
 test("an optional address may be missing, but not wrong", () => {

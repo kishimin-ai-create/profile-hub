@@ -25,21 +25,26 @@ export const optionalAddress = z
 
 export const requiredSection = z.enum(SECTIONS, "分野を選んでください。");
 
-/** Names with commas between them, as the Figma file shows them. */
-export const nameList = z
-  .string()
-  .transform((text) =>
-    text
-      .split(/[,、\n]/)
-      .map((name) => name.trim())
-      .filter((name) => name !== ""),
-  )
-  .pipe(
-    z
-      .array(z.string())
-      .min(1, "技術を 1 つ以上入力してください。")
-      .max(50, "技術は 50 個以内で入力してください。")
-      .refine((names) => names.every(({ length }) => length <= 50), {
-        message: "技術の名前は、それぞれ 50 文字以内で入力してください。",
-      }),
-  );
+/** How a list of names stands in its field, with commas as in the Figma file. */
+export const joinNames = (names: readonly string[]) => names.join(", ");
+
+const splitNames = (text: string) =>
+  text
+    .split(/[,、\n]/)
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+
+/** A stored name may contain a comma, so names that nobody edited stay as they are. */
+export const nameList = (stored: readonly string[]) =>
+  z
+    .string()
+    .transform((text) => (text === joinNames(stored) ? [...stored] : splitNames(text)))
+    .pipe(
+      z
+        .array(z.string())
+        .min(1, "技術を 1 つ以上入力してください。")
+        .max(50, "技術は 50 個以内で入力してください。")
+        .refine((names) => names.every(({ length }) => length <= 50), {
+          message: "技術の名前は、それぞれ 50 文字以内で入力してください。",
+        }),
+    );

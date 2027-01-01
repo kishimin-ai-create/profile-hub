@@ -28,6 +28,7 @@ export const useEntryList = <Entry extends { id: number }>({
     scope: { id: mutationKey.join() },
     // Loading again may fail as well, when the API cannot be reached.
     onError: (_error: unknown, _change: unknown, shown?: { before: Entry[] | undefined }) => {
+      // Stryker disable next-line OptionalChaining: only missing if the change could not be shown.
       queryClient.setQueryData(queryKey, shown?.before);
     },
     onSettled: async () => {

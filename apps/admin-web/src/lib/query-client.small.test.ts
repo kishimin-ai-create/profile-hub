@@ -56,6 +56,20 @@ describe("loading", () => {
   });
 });
 
+test("loading again stays where it is when the session has ended", async () => {
+  const client = createQueryClient(onSessionEnd);
+  client.setQueryData(["projects"], ["an invented project"]);
+
+  await client
+    .fetchQuery({
+      queryKey: ["projects"],
+      queryFn: () => Promise.reject(failure("unauthenticated")),
+    })
+    .catch(() => undefined);
+
+  expect(onSessionEnd).not.toHaveBeenCalled();
+});
+
 describe("saving", () => {
   test("tells a failure in a notification", async () => {
     await save(failure("unexpected"));
@@ -68,6 +82,12 @@ describe("saving", () => {
     await save(failure("unexpected"), { showsErrors: true });
 
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  test("leaves an ended session to a screen that shows it itself, so that no input is lost", async () => {
+    await save(failure("unauthenticated"), { showsErrors: true });
+
+    expect(onSessionEnd).not.toHaveBeenCalled();
   });
 
   test("notices that the session has ended, and says nothing else", async () => {

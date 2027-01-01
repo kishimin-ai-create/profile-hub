@@ -17,8 +17,8 @@ const list = (entries: Entry[]) => (
     <EntryList
       entries={entries}
       nameOf={({ name }) => name}
-      onReorder={onReorder}
-      onDelete={() => undefined}
+      actions={{ reorder: onReorder, remove: () => undefined }}
+      editLink={() => undefined}
     >
       {({ name }) => name}
     </EntryList>

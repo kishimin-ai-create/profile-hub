@@ -14,8 +14,8 @@ const meta = {
     entries,
     nameOf: ({ name }) => name,
     children: ({ name }) => name,
-    onReorder: () => undefined,
-    onDelete: () => undefined,
+    actions: { reorder: () => undefined, remove: () => undefined },
+    editLink: () => undefined,
   },
 } satisfies Meta<typeof EntryList<Entry>>;
 

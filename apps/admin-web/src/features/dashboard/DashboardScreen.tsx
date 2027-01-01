@@ -6,6 +6,7 @@ import { useListProjects } from "@/api/endpoints/projects/projects";
 import { PageHeading } from "@/components/PageHeading";
 import { QueryResult } from "@/components/QueryResult";
 import { Stats } from "@/components/Stats";
+import { buttonClass } from "@/utils/button-class";
 
 const actions = [
   { to: "/portfolio", label: "作品を管理する" },
@@ -45,12 +46,7 @@ export const DashboardScreen = () => {
         <ul className={"flex flex-wrap gap-2"}>
           {actions.map(({ to, label }) => (
             <li key={to}>
-              <Link
-                to={to}
-                className={
-                  "flex min-h-11 items-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-ink"
-                }
-              >
+              <Link to={to} className={buttonClass()}>
                 {label}
               </Link>
             </li>

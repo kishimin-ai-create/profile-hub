@@ -18,11 +18,23 @@ export const createQueryClient = (onSessionEnd: () => void) => {
   };
 
   return new QueryClient({
-    queryCache: new QueryCache({ onError: leaveWhenSignedOut }),
+    queryCache: new QueryCache({
+      onError: (error, { state }) => {
+        // Loading something again must not close a form that is being filled in. The guard notices
+        // the end of the session before the next screen.
+        if (state.data === undefined) {
+          leaveWhenSignedOut(error);
+        }
+      },
+    }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, _onMutateResult, mutation) => {
+        // Leaving a form would lose what was typed, so the form says itself that the session ended.
+        if (mutation.meta?.showsErrors === true) {
+          return;
+        }
         leaveWhenSignedOut(error);
-        if (!isUnauthenticated(error) && mutation.meta?.showsErrors !== true) {
+        if (!isUnauthenticated(error)) {
           toast.error(messageOf(error));
         }
       },

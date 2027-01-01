@@ -18,7 +18,7 @@ const linkSchema = z
     kind: z.enum(LinkKind, "種類を選んでください。"),
     url: linkAddress,
   })
-  .refine(({ kind, url }) => kind === "email" || !url.startsWith("mailto:"), {
+  .refine(({ kind, url }) => kind === "email" || !/^mailto:/i.test(url), {
     path: ["url"],
     message: "mailto: は、種類がメールのときだけ使えます。",
   });

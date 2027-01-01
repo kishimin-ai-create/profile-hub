@@ -65,6 +65,7 @@ describe("the profile", () => {
     await waitFor(() => {
       expect(screen.queryByText("未保存の変更があります")).not.toBeInTheDocument();
     });
+    expect(screen.getByRole("button", { name: "保存する" })).toHaveFocus();
     await write("名前", "Taro Sample");
     await press("保存する");
 
@@ -200,7 +201,8 @@ describe("the links", () => {
   });
 
   test.each([
-    ["GitHub", "mailto:hello@example.com", "mailto: は、種類がメールのときだけ使えます。"],
+    ["GitHub", "MAILTO:hello@example.com", "mailto: は、種類がメールのときだけ使えます。"],
+    ["メール", "hello@example.com", /正しい宛先を入力してください/],
     ["メール", "mailto:hello", /正しい宛先を入力してください/],
     ["X", "javascript:alert(1)", /正しい宛先を入力してください/],
   ])("explain at the field why %s cannot lead to %s", async (kind, url, reason) => {

@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   joinNames,
+  linkAddress,
   nameList,
   optionalAddress,
   requiredAddress,
@@ -65,6 +66,17 @@ test("an address ends at 2000 characters", () => {
   expect(reasonOf(requiredAddress.safeParse(start.padEnd(2001, "a")))).toEqual([
     "URL は 2000 文字以内で入力してください。",
   ]);
+});
+
+test("a link may lead to an email address, and ends at 2000 characters as well", () => {
+  const long = "mailto:hello@example.com?subject=";
+
+  expect(linkAddress.parse(" mailto:hello@example.com ")).toBe("mailto:hello@example.com");
+  expect(linkAddress.safeParse(long.padEnd(2000, "a")).success).toBe(true);
+  expect(reasonOf(linkAddress.safeParse(long.padEnd(2001, "a")))).toEqual([
+    "URL は 2000 文字以内で入力してください。",
+  ]);
+  expect(linkAddress.safeParse("javascript:a@example.com").success).toBe(false);
 });
 
 test("a text names its field and its limit", () => {

@@ -53,7 +53,13 @@ export const EditorForm = <Input extends FieldValues, Output>({
     <form
       noValidate
       className={"flex max-w-[520px] flex-col gap-4"}
-      onSubmit={(event) => void submit(event)}
+      onSubmit={(event) => {
+        if (isSubmitting) {
+          event.preventDefault();
+          return;
+        }
+        void submit(event);
+      }}
     >
       <UnsavedChanges hasChanges={isDirty} />
 
@@ -70,7 +76,8 @@ export const EditorForm = <Input extends FieldValues, Output>({
 
       {isDirty && <p className={"text-xs font-semibold text-danger"}>{"未保存の変更があります"}</p>}
 
-      <Button type={"submit"} disabled={isSubmitting} className={"self-start"}>
+      {/* Not `disabled`, which would take the focus away from a form that stays. */}
+      <Button type={"submit"} aria-disabled={isSubmitting} className={"self-start"}>
         {isSubmitting ? "保存しています…" : "保存する"}
       </Button>
     </form>

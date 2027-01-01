@@ -1,10 +1,23 @@
 {
   "$schema": "https://markuplint.dev/.markuplintrc.schema.json",
+  "extends": ["markuplint:recommended-react"],
   "parser": {
-    ".[jt]sx?$": "@markuplint/jsx-parser"
+    "\\.[jt]sx?$": "@markuplint/jsx-parser"
   },
   "specs": {
-    ".[jt]sx?$": "@markuplint/react-spec"
+    "\\.[jt]sx?$": "@markuplint/react-spec"
   },
+  "rules": {
+    "security/no-event-handler-attr": false
+  },
+  "nodeRules": [
+    {
+      "selector": "img",
+      "rules": {
+        "a11y/require-accessible-name": false,
+        "require-attr": ["alt"]
+      }
+    }
+  ],
   "excludeFiles": ["src/**/*.stories.{ts,tsx}", "src/tests/**"]
 }

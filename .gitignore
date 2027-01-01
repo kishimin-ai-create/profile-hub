@@ -27,6 +27,7 @@ test-results/
 /acceptance-video/
 
 # VRT
+__screenshots__/
 .reg/
 .reg-snapshots/
 

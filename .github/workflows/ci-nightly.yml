@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 18 * * *" # UTC 18:00 = JST 03:00
   workflow_dispatch:
+    inputs:
+      accept_pictures:
+        description: Take the pictures of this run as the new baseline of the stories
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -96,9 +101,12 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      # It reads bun.lock, so nothing has to be installed.
+      # It reads bun.lock, so nothing has to be installed. The owner accepted the two advisories of
+      # minimatch on 2026-12-30: Stryker accepts only version 10, and the fix is in 11. Remove them
+      # once Stryker accepts it.
       - name: Look for known vulnerabilities
-        run: bun audit
+        run: >-
+          bun audit --ignore GHSA-g3hv-75wg-m249 --ignore GHSA-c859-jr93-m5j4
 
   packages:
     name: All tests (packages)
@@ -168,6 +176,11 @@ jobs:
         run: bun run build
         working-directory: apps/${{ matrix.workspace }}
 
+      # Storybook 11 needs Node 22.12.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Build Storybook
         run: bun run build-storybook
         working-directory: apps/${{ matrix.workspace }}
@@ -185,9 +198,22 @@ jobs:
         run: bun run vrt:capture
         working-directory: apps/${{ matrix.workspace }}
 
+      # The baseline is stored only when the whole job passes, so a change stays red until somebody
+      # accepts it.
+      - name: Fetch and store the VRT baseline
+        uses: actions/cache@v4
+        with:
+          path: apps/${{ matrix.workspace }}/.reg-snapshots
+          key: vrt-${{ matrix.workspace }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vrt-${{ matrix.workspace }}-
+
       - name: Compare VRT screenshots
+        if: ${{ !inputs.accept_pictures }}
         run: bun run vrt
-        continue-on-error: true
+        working-directory: apps/${{ matrix.workspace }}
+
+      - name: Update the VRT baseline
+        run: bun run vrt:accept
         working-directory: apps/${{ matrix.workspace }}
 
       - name: Upload Playwright report
@@ -204,6 +230,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.workspace }}-vrt-diff
-          path: apps/${{ matrix.workspace }}/.reg
+          # The report links to the pictures next to it.
+          path: |
+            apps/${{ matrix.workspace }}/.reg
+            apps/${{ matrix.workspace }}/.reg-snapshots
+            apps/${{ matrix.workspace }}/__screenshots__
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7

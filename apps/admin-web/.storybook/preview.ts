@@ -1,11 +1,9 @@
 import type { Preview } from "@storybook/react-vite";
+import { mswLoader } from "msw-storybook-addon/csf3";
 import "../src/styles/index.css";
-import { initialize, mswLoader } from "msw-storybook-addon";
-
-initialize();
 
 const preview: Preview = {
-  loaders: [mswLoader],
+  loaders: [mswLoader()],
   parameters: {
     controls: {
       matchers: {

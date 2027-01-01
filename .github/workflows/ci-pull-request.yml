@@ -67,6 +67,12 @@ jobs:
         run: bun run typecheck
         working-directory: apps/${{ matrix.workspace }}
 
+      # markuplint 5 needs Node 24.
+      - uses: actions/setup-node@v4
+        if: matrix.markup
+        with:
+          node-version: 24
+
       - name: Markup lint
         if: matrix.markup
         run: bun run lint:markup

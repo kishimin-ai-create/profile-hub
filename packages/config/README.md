@@ -43,6 +43,35 @@ repository root with `bun run lint:repository`, because no workspace covers `acc
 disable comments do not lift them. CI also counts the acceptance criteria of the issues that a pull
 request closes.
 
+## Screenshots of the stories
+
+`bun run vrt:capture` in a frontend stores a picture of every story of `storybook-static` in
+`__screenshots__`, with `playwright/capture.config.ts`. It fails when a story does not render, so
+that an error page is never taken for the story.
+
+`bun run vrt` compares these pictures with the baseline in `.reg-snapshots` and fails when one
+changed; the report is `.reg/index.html`. A new, removed or renamed story is only listed, so its
+picture becomes the baseline without a review. `bun run vrt:accept` takes the current pictures as
+the baseline.
+
+The nightly CI keeps its own baseline in the GitHub Actions cache. After a change it stays red, with
+the report attached to the run. When the change is intended, accept it with
+`gh workflow run ci-nightly.yml -f accept_pictures=true`. That run takes new pictures of both
+frontends, so it also accepts what was merged after the report. GitHub deletes a cache that nobody
+read for 7 days, or when the caches of the repository grow too large. The next run then starts a new
+baseline without comparing.
+
+## Markup rules
+
+Each frontend copies `markuplint/markuplintrc.json` into `.markuplintrc.json`. It takes the
+recommended React preset, with two changes:
+
+- `security/no-event-handler-attr` is off. It is meant for handlers written in HTML; React attaches
+  `onClick` from the script.
+- Pictures need an `alt` attribute instead of an accessible name. markuplint 5.11.0 reports a
+  picture that has one ([markuplint#5383](https://github.com/markuplint/markuplint/issues/5383)).
+  Remove the exception once the fix is released.
+
 ## Architectural boundaries
 
 `eslint-plugin-boundaries` enforces the unidirectional layering:

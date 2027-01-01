@@ -17,7 +17,7 @@
   "scripts": {
     "test": "bun run test:small && bun run test:medium",
     "test:small": "node --import ./property/setup.mjs --test property/settings.test.mjs acceptance-review/properties.test.mjs eslint/rules.test.mjs limits/limits.test.mjs acceptance-review/acceptance-review.test.mjs acceptance-review/criteria-page.test.mjs acceptance-review/layout.test.mjs quality/changes.test.mjs quality/gate.test.mjs quality/pull-request-command.test.mjs quality/test-sizes.test.mjs",
-    "test:medium": "node --test eslint/application-rules.test.mjs eslint/repository-rules.test.mjs eslint/strict.test.mjs quality/pull-request-hook.medium.test.mjs",
+    "test:medium": "node --test markuplint/markup-rules.test.mjs eslint/application-rules.test.mjs eslint/repository-rules.test.mjs eslint/strict.test.mjs quality/pull-request-hook.medium.test.mjs",
     "test:large": "echo \"no large tests\"",
     "lint": "echo \"config package is linted by its consumers\"",
     "typecheck": "echo \"no TypeScript sources\"",
@@ -31,16 +31,16 @@
     "@vitest/eslint-plugin": "^1.6.27",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-boundaries": "^7.2.0",
+    "eslint-plugin-boundaries": "^7.4.5",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsdoc": "^64.2.0",
     "eslint-plugin-oxlint": "^1.78.0",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-storybook": "^10.5.8",
+    "eslint-plugin-storybook": "^11.1.0",
     "eslint-plugin-testing-library": "^7.16.2",
     "eslint-plugin-unused-imports": "^4.4.1",
     "globals": "^17.11.0",
-    "typescript-eslint": "^8.67.0"
+    "typescript-eslint": "^8.77.0"
   },
   "peerDependencies": {
     "eslint": "^9.39.5"
@@ -48,6 +48,7 @@
   "devDependencies": {
     "@stryker-mutator/core": "^10.3.0",
     "fast-check": "^5.0.1",
-    "fast-xml-parser": "^5.12.2"
+    "fast-xml-parser": "^5.12.2",
+    "markuplint": "^5.11.0"
   }
 }

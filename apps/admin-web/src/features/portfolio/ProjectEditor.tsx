@@ -47,6 +47,7 @@ export const ProjectEditor = ({ project, projects }: ProjectEditorProps) => {
 
   const save = (input: z.output<typeof projectSchema>) => {
     // A name with a comma in it would fall apart, so names that nobody touched stay as they are.
+    // Stryker disable next-line OptionalChaining: a new project cannot be saved without touching them.
     const untouched = dirtyFields.technologies ? undefined : project?.technologies;
     const values = { ...input, technologies: untouched ?? input.technologies };
     if (project?.section === values.section) {

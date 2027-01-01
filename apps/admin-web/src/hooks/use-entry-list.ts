@@ -20,15 +20,15 @@ export const useEntryList = <Entry extends { id: number }>({
     await queryClient.cancelQueries({ queryKey });
     const before = queryClient.getQueryData<Entry[]>(queryKey);
     queryClient.setQueryData(queryKey, before && change(before));
-    return before;
+    return { before };
   };
   const inTurn = {
     mutationKey,
     // One after the other, because an order names every entry and has to match what is there.
     scope: { id: mutationKey.join() },
     // Loading again may fail as well, when the API cannot be reached.
-    onError: (_error: unknown, _change: unknown, before: Entry[] | undefined) => {
-      queryClient.setQueryData(queryKey, before);
+    onError: (_error: unknown, _change: unknown, shown?: { before: Entry[] | undefined }) => {
+      queryClient.setQueryData(queryKey, shown?.before);
     },
     onSettled: async () => {
       // An answer in between would show a list that is already out of date.

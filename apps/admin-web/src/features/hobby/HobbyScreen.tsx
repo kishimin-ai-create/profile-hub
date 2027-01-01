@@ -43,7 +43,7 @@ export const HobbyScreen = ({ edit }: HobbyScreenProps) => {
           return edit !== "new" && favourite === undefined ? (
             <p>{"この好きなものは見つかりません。削除されたかもしれません。"}</p>
           ) : (
-            <FavouriteEditor favourite={favourite} favourites={favourites} />
+            <FavouriteEditor key={edit} favourite={favourite} favourites={favourites} />
           );
         }}
       </QueryResult>

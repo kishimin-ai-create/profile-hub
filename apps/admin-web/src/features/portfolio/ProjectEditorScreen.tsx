@@ -24,7 +24,7 @@ export const ProjectEditorScreen = ({ id }: ProjectEditorScreenProps) => {
           return id !== undefined && project === undefined ? (
             <p>{"この作品は見つかりません。削除されたかもしれません。"}</p>
           ) : (
-            <ProjectEditor project={project} projects={projects} />
+            <ProjectEditor key={id} project={project} projects={projects} />
           );
         }}
       </QueryResult>

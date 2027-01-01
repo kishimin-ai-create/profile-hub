@@ -3,11 +3,12 @@ import {
   createMemoryHistory,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http } from "msw";
 import { describe, expect, test } from "vitest";
 import { App } from "./App";
+import { deferred } from "@/tests/deferred";
 import { failure, startFakeApi } from "@/tests/fake-api";
 import { aFavourite, aProject, fakeCollection } from "@/tests/fake-content";
 
@@ -23,7 +24,10 @@ const open = (
   history: RouterHistory = createMemoryHistory({ initialEntries: [path] }),
 ) => {
   const portfolio = fakeCollection("portfolio", projects);
-  const hobby = fakeCollection("favourites", [aFavourite({ id: 1, displayOrder: 4 })]);
+  const hobby = fakeCollection("favourites", [
+    aFavourite({ id: 1, displayOrder: 4 }),
+    aFavourite({ id: 2, displayOrder: 2 }),
+  ]);
   server.use(...portfolio.handlers, ...hobby.handlers);
   const view = render(<App history={history} />);
   return { ...view, portfolio: portfolio.state, hobby: hobby.state };
@@ -52,6 +56,7 @@ describe("a new project", () => {
   test("is saved as the last one of its section and appears in the list", async () => {
     const { portfolio } = open("/portfolio");
     await follow("＋ 新しいPortfolio");
+    expect(await heading("新しいPortfolio")).toBeInTheDocument();
     await fillIn();
     await userEvent.selectOptions(await field("分野"), "Hobby");
     await write("Demo URL", "https://example.com/demo");
@@ -118,6 +123,7 @@ describe("a new project", () => {
 
     expect(await heading("Portfolio管理")).toBeInTheDocument();
     expect(portfolio.entries).toHaveLength(3);
+    expect(portfolio.entries.at(-1)).toMatchObject({ section: "engineering", displayOrder: 2 });
   });
 });
 
@@ -174,6 +180,17 @@ describe("an existing project", () => {
     expect(await heading("Portfolioを編集")).toBeInTheDocument();
   });
 
+  test("keeps the input when the session has ended", async () => {
+    open("/portfolio/1");
+    server.use(http.put("*/api/admin/portfolio/1", () => failure(401, "unauthenticated")));
+    await write("名前", "New name");
+
+    await press("保存する");
+
+    expect(await screen.findByText(/ログインの期限が切れました/)).toBeInTheDocument();
+    expect(await field("名前")).toHaveValue("New name");
+  });
+
   test("says above the form when the server has a problem, and only there", async () => {
     open("/portfolio/1");
     server.use(http.put("*/api/admin/portfolio/1", () => failure(500, "unexpected")));
@@ -182,6 +199,59 @@ describe("an existing project", () => {
     await press("保存する");
 
     expect(await screen.findAllByText(/サーバーで問題が起きました/)).toHaveLength(1);
+  });
+});
+
+describe("going back to another entry", () => {
+  test.each([
+    ["/portfolio/1", "/portfolio/2", "Project 1", "Project 2"],
+    ["/hobby?edit=1", "/hobby?edit=2", "Favourite 1", "Favourite 2"],
+  ])("from %s shows that entry, not the last one", async (one, other, name, otherName) => {
+    const history = createMemoryHistory({ initialEntries: [one, other] });
+    open(other, history);
+    expect(await field("名前")).toHaveValue(otherName);
+
+    act(() => {
+      history.back();
+    });
+
+    await waitFor(async () => {
+      expect(await field("名前")).toHaveValue(name);
+    });
+  });
+});
+
+describe("while a project is saved", () => {
+  const openWhileSaving = async () => {
+    const answer = deferred<undefined>();
+    const { portfolio } = open("/portfolio/1");
+    server.use(http.put("*/api/admin/portfolio/1", () => answer.promise));
+    await write("名前", "New name");
+    await press("保存する");
+    return { portfolio, answer };
+  };
+
+  test("nothing can be typed that would get lost", async () => {
+    await openWhileSaving();
+
+    expect(await field("名前")).toBeDisabled();
+  });
+
+  test("whoever leaves is not brought back", async () => {
+    const { portfolio, answer } = await openWhileSaving();
+    await follow("Hobby");
+    await press("変更を破棄する");
+    expect(await heading("Hobby")).toBeInTheDocument();
+
+    // A notification of an earlier test may still be there.
+    const before = screen.queryAllByText("保存しました。").length;
+    answer.resolve(undefined);
+
+    await waitFor(() => {
+      expect(screen.queryAllByText("保存しました。").length).toBeGreaterThan(before);
+    });
+    expect(portfolio.entries[0]).toMatchObject({ name: "New name" });
+    expect(await heading("Hobby")).toBeInTheDocument();
   });
 });
 
@@ -233,6 +303,7 @@ describe("a favourite", () => {
   test("is added as the last one and appears in the list", async () => {
     const { hobby } = open("/hobby");
     await follow("＋ 好きなものを追加");
+    expect(await heading("好きなものを追加")).toBeInTheDocument();
     await write("名前", "Tea");
     await write("説明", "Warm.");
     await write("リンク", "https://example.com/tea");
@@ -247,7 +318,9 @@ describe("a favourite", () => {
   test("opens with its content and keeps its place when it is changed", async () => {
     const { hobby } = open("/hobby");
     await follow("「Favourite 1」を編集");
+    expect(await heading("好きなものを編集")).toBeInTheDocument();
     expect(await field("リンク")).toHaveValue("https://example.com/1");
+    expect(await field("説明")).toHaveValue("Invented.");
 
     await write("説明", "New words.");
     await press("保存する");

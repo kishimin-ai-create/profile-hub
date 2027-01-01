@@ -1,5 +1,5 @@
 import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
-import { invalidFieldsOf, messageOf } from "./api-error";
+import { invalidFieldsOf, isUnauthenticated, messageOf } from "./api-error";
 
 /**
  * Shows a failure of the API in the form: at each field that it refused, or above the form when it
@@ -18,6 +18,10 @@ export const showApiError = <Values extends FieldValues>(
     setError(name, { message: "この内容は保存できません。入力を確認してください。" });
   });
   if (shown.length === 0) {
-    setError("root", { message: messageOf(error) });
+    setError("root", {
+      message: isUnauthenticated(error)
+        ? "ログインの期限が切れました。別のタブでログインしてから、もう一度保存してください。"
+        : messageOf(error),
+    });
   }
 };

@@ -1,13 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import {
-  createFavourite,
-  getListFavouritesQueryKey,
-  updateFavourite,
-} from "@/api/endpoints/favourites/favourites";
+import { createFavourite, updateFavourite } from "@/api/endpoints/favourites/favourites";
 import { EditorForm } from "@/components/EditorForm";
 import { TextArea } from "@/components/TextArea";
 import { TextField } from "@/components/TextField";
@@ -28,7 +23,6 @@ type FavouriteEditorProps = {
 };
 
 export const FavouriteEditor = ({ favourite, favourites }: FavouriteEditorProps) => {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const form = useForm({
     resolver: zodResolver(favouriteSchema),
@@ -49,10 +43,7 @@ export const FavouriteEditor = ({ favourite, favourites }: FavouriteEditorProps)
           ? updateFavourite(favourite.id, { ...values, displayOrder: favourite.displayOrder })
           : createFavourite({ ...values, displayOrder: nextOrder(favourites) })
       }
-      onSaved={async () => {
-        await queryClient.invalidateQueries({ queryKey: getListFavouritesQueryKey() });
-        await navigate({ to: "/hobby", ignoreBlocker: true });
-      }}
+      leave={() => navigate({ to: "/hobby", ignoreBlocker: true })}
     >
       <TextField label={"名前"} error={errors.name?.message} {...register("name")} />
       <TextArea label={"説明"} error={errors.description?.message} {...register("description")} />

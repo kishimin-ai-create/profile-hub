@@ -70,6 +70,12 @@ describe("saving", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  test("leaves an ended session to a screen that shows it itself, so that no input is lost", async () => {
+    await save(failure("unauthenticated"), { showsErrors: true });
+
+    expect(onSessionEnd).not.toHaveBeenCalled();
+  });
+
   test("notices that the session has ended, and says nothing else", async () => {
     await save(failure("unauthenticated"));
 

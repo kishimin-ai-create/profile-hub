@@ -79,10 +79,7 @@ const newProjectRoute = createRoute({
 const projectRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/portfolio/$id",
-  params: {
-    parse: ({ id }) => ({ id: Number(id) }),
-    stringify: ({ id }) => ({ id: String(id) }),
-  },
+  params: { parse: ({ id }) => ({ id: Number(id) }) },
   component: () => <ProjectEditorScreen id={projectRoute.useParams().id} />,
 });
 const profileRoute = createRoute({

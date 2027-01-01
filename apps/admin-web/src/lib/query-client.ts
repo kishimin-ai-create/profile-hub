@@ -21,8 +21,12 @@ export const createQueryClient = (onSessionEnd: () => void) => {
     queryCache: new QueryCache({ onError: leaveWhenSignedOut }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, _onMutateResult, mutation) => {
+        // Leaving a form would lose what was typed, so the form says itself that the session ended.
+        if (mutation.meta?.showsErrors === true) {
+          return;
+        }
         leaveWhenSignedOut(error);
-        if (!isUnauthenticated(error) && mutation.meta?.showsErrors !== true) {
+        if (!isUnauthenticated(error)) {
           toast.error(messageOf(error));
         }
       },

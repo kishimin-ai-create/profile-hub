@@ -8,7 +8,7 @@ const reasonOf = (result: { error?: { issues: { message: string }[] } | undefine
 describe("nameList", () => {
   const name = fc
     .string({ minLength: 1, maxLength: 50 })
-    .filter((text) => text.trim() === text && !/[,、\n]/.test(text));
+    .filter((text) => /^[^\s,、]([^,、\n]*[^\s,、])?$/.test(text));
 
   test("finds the same names whatever stands between them", async () => {
     await fc.assert(
@@ -29,6 +29,12 @@ describe("nameList", () => {
   ])("refuses %s", (text, reason) => {
     expect(reasonOf(nameList.safeParse(text))).toEqual([reason]);
   });
+});
+
+test("a name in a list may have 50 characters", () => {
+  const name = "a".repeat(50);
+
+  expect(nameList.parse(name)).toEqual([name]);
 });
 
 test("an optional address may be missing, but not wrong", () => {

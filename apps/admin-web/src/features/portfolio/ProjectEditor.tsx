@@ -1,13 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import {
-  createProject,
-  getListProjectsQueryKey,
-  updateProject,
-} from "@/api/endpoints/projects/projects";
+import { createProject, updateProject } from "@/api/endpoints/projects/projects";
 import { EditorForm } from "@/components/EditorForm";
 import { SelectField } from "@/components/SelectField";
 import { TextArea } from "@/components/TextArea";
@@ -34,7 +29,6 @@ type ProjectEditorProps = {
 };
 
 export const ProjectEditor = ({ project, projects }: ProjectEditorProps) => {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const form = useForm({
     resolver: zodResolver(projectSchema),
@@ -65,10 +59,7 @@ export const ProjectEditor = ({ project, projects }: ProjectEditorProps) => {
     <EditorForm
       form={form}
       save={save}
-      onSaved={async () => {
-        await queryClient.invalidateQueries({ queryKey: getListProjectsQueryKey() });
-        await navigate({ to: "/portfolio", ignoreBlocker: true });
-      }}
+      leave={() => navigate({ to: "/portfolio", ignoreBlocker: true })}
     >
       <SelectField
         label={"分野"}

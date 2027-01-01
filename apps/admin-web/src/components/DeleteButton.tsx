@@ -19,18 +19,19 @@ export const DeleteButton = ({ name, onDelete }: DeleteButtonProps) => {
       >
         {"削除"}
       </Button>
-      <ConfirmDialog
-        isOpen={isAsking}
-        title={`「${name}」を削除しますか？`}
-        description={"削除すると元に戻せません。"}
-        labels={["キャンセル", "削除する"]}
-        onAnswer={(isConfirmed) => {
-          setIsAsking(false);
-          if (isConfirmed) {
-            onDelete();
-          }
-        }}
-      />
+      {isAsking && (
+        <ConfirmDialog
+          title={`「${name}」を削除しますか？`}
+          description={"削除すると元に戻せません。"}
+          labels={["キャンセル", "削除する"]}
+          onAnswer={(isConfirmed) => {
+            setIsAsking(false);
+            if (isConfirmed) {
+              onDelete();
+            }
+          }}
+        />
+      )}
     </>
   );
 };

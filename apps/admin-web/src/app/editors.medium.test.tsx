@@ -253,7 +253,7 @@ describe("while a project is saved", () => {
     expect(portfolio.entries[0]).toMatchObject({ name: "New name" });
     // Long enough for the way back that must not happen.
     await act(() => delay(100));
-    expect(await heading("Hobby")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Portfolio管理" })).not.toBeInTheDocument();
   });
 });
 

@@ -143,7 +143,7 @@ describe("reordering", () => {
   });
 });
 
-test("an order is sent even when the list has not been loaded", async () => {
+test("an order also works when the list has not been loaded", async () => {
   const sendOrder = vi.fn<(entries: Entry[]) => Promise<void>>().mockResolvedValue();
   const client = new QueryClient();
   const { result } = renderHook(
@@ -167,7 +167,7 @@ test("an order is sent even when the list has not been loaded", async () => {
   await waitFor(() => {
     expect(sendOrder).toHaveBeenCalledOnce();
   });
-  expect(client.getQueryData(["list"])).toBeUndefined();
+  expect(client.getQueryData(["list"])).toEqual(entries(2, 1));
 });
 
 test("a deletion shows at once and waits for the order that was sent before", async () => {
@@ -216,6 +216,74 @@ test.each([
     expect(loadList.mock.calls.length).toBeGreaterThan(1);
   });
   expect(result.current.list.data).toEqual(entries(1, 2, 3));
+});
+
+describe("when nothing can be loaded", () => {
+  const offline = new Error("offline");
+
+  test("several changes that fail are all taken back", async () => {
+    const { result, client, loadList, sendDeletion } = await start();
+    loadList.mockRejectedValue(offline);
+    sendDeletion.mockRejectedValue(offline);
+
+    act(() => {
+      result.current.actions.remove(1);
+      result.current.actions.remove(2);
+    });
+    await waitFor(() => {
+      expect(result.current.list.data).toEqual(entries(3));
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+
+    expect(result.current.list.data).toEqual(entries(1, 2, 3));
+  });
+
+  test("a change that was saved stays, next to one that failed", async () => {
+    const { result, client, loadList, sendDeletion } = await start();
+    loadList.mockRejectedValue(offline);
+    sendDeletion.mockRejectedValueOnce(offline);
+
+    act(() => {
+      result.current.actions.remove(1);
+      result.current.actions.remove(2);
+    });
+    await waitFor(() => {
+      expect(sendDeletion).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+
+    expect(result.current.list.data).toEqual(entries(1, 3));
+  });
+
+  test("the next change starts from what is known by then", async () => {
+    const { result, client, loadList, sendDeletion } = await start();
+    act(() => {
+      result.current.actions.remove(1);
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    loadList.mockResolvedValue(entries(5, 6));
+    await act(() => client.refetchQueries({ queryKey: ["list"] }));
+    sendDeletion.mockRejectedValue(offline);
+    loadList.mockRejectedValue(offline);
+
+    act(() => {
+      result.current.actions.remove(5);
+    });
+    await waitFor(() => {
+      expect(result.current.list.data).toEqual(entries(6));
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+
+    expect(result.current.list.data).toEqual(entries(5, 6));
+  });
 });
 
 test("deleting loads this list again, and no other", async () => {

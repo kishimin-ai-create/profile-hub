@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { FieldPath, FieldValues, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,24 +22,29 @@ export const EditorForm = <Input extends FieldValues, Output>({
   children,
 }: EditorFormProps<Input, Output>) => {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const { mutateAsync } = useMutation({ mutationFn: save, meta: { showsErrors: true } });
-  const { errors, isDirty, isSubmitting } = formState;
-  const submit = handleSubmit(async (values) => {
-    const { href } = router.state.location;
-    try {
-      await mutateAsync(values);
-    } catch (error) {
-      showApiError(error, Object.keys(getValues()) as FieldPath<Input>[], setError);
-      return;
-    }
-    toast.success("保存しました。");
-    await queryClient.invalidateQueries();
-    // Whoever went somewhere else while it was saved stays there.
-    if (router.state.location.href === href) {
-      await leave();
-    }
+  const { mutate } = useMutation({
+    mutationFn: save,
+    meta: { showsErrors: true },
+    onSuccess: () => {
+      toast.success("保存しました。");
+      return queryClient.invalidateQueries();
+    },
   });
+  const { errors, isDirty, isSubmitting } = formState;
+  const submit = handleSubmit(
+    (values) =>
+      // `mutate` calls these only while this editor is there, so that an old one that is still
+      // saving cannot close a new one. After a success the form stays locked until it is gone.
+      new Promise<void>((unlock) => {
+        mutate(values, {
+          onSuccess: () => void leave(),
+          onError: (error) => {
+            showApiError(error, Object.keys(getValues()) as FieldPath<Input>[], setError);
+            unlock();
+          },
+        });
+      }),
+  );
 
   return (
     <form

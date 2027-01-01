@@ -268,6 +268,23 @@ describe("while a project is saved", () => {
     await act(() => delay(100));
     expect(screen.queryByRole("heading", { name: "Portfolio管理" })).not.toBeInTheDocument();
   });
+
+  test("an editor that was opened meanwhile stays open", async () => {
+    const { answer } = await openWhileSaving();
+    await follow("一覧に戻る");
+    await press("変更を破棄する");
+    await follow("「Project 1」を編集");
+    await write("名前", "Another name");
+
+    answer.resolve(undefined);
+
+    await waitFor(async () => {
+      expect(await screen.findAllByText("保存しました。")).not.toHaveLength(0);
+    });
+    // Long enough for the way back that must not happen.
+    await act(() => delay(100));
+    expect(await field("名前")).toHaveValue("Another name");
+  });
 });
 
 describe("unsaved changes", () => {

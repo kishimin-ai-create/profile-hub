@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const addressMessage = "http:// または https:// で始まる URL を入力してください。";
 const address = z
-  .url({ protocol: /^https?$/, error: addressMessage })
+  .url({ protocol: /^https?$/, error: addressMessage, abort: true })
   .max(2000, "URL は 2000 文字以内で入力してください。");
 
 /** The same limits as in the API, with reasons in Japanese. */
@@ -22,6 +22,17 @@ export const optionalAddress = z
   .trim()
   .transform((text) => (text === "" ? null : text))
   .pipe(address.nullable());
+
+const mailAddress = z
+  .url({ protocol: /^mailto$/, normalize: true, abort: true })
+  .max(2000)
+  .refine((url) => z.email().safeParse(new URL(url).pathname).success);
+
+/** Where a contact link may lead. */
+export const linkAddress = z.union(
+  [address, mailAddress],
+  "http://、https:// または mailto: で始まる正しい宛先を入力してください。",
+);
 
 export const requiredSection = z.enum(SECTIONS, "分野を選んでください。");
 

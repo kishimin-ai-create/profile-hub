@@ -50,14 +50,14 @@ removed, and the configuration, CI workflows, and documents are being rewritten 
 ## Project Status
 
 The monorepo, the shared lint baseline, and the CI workflows are in place. The applications are
-being built, starting with the API. The administrator console has its frame. The public site is
+being built, starting with the API. The administrator console has its screens. The public site is
 still a scaffold.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
 | `apps/api`        | The authentication and every endpoint of v1                                |
 | `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
-| `apps/admin-web`  | Everything but the profile screen                                          |
+| `apps/admin-web`  | Every screen of v1                                                         |
 | `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
 | `packages/ui`     | Empty on purpose until the design token set is settled                     |
 | Requirements      | None. The predecessor's documents were removed and have no replacement yet |

@@ -9,7 +9,7 @@ import { showApiError } from "@/lib/form-errors";
 type EditorFormProps<Input extends FieldValues, Output> = {
   form: UseFormReturn<Input, unknown, Output>;
   save: (values: Output) => Promise<unknown>;
-  /** Leaves the editor, without the warning of this form. */
+  /** Leaves the editor without the warning of this form, or makes it ready for more changes. */
   leave: () => Promise<unknown>;
   children: ReactNode;
 };
@@ -34,10 +34,13 @@ export const EditorForm = <Input extends FieldValues, Output>({
   const submit = handleSubmit(
     (values) =>
       // `mutate` calls these only while this editor is there, so that an old one that is still
-      // saving cannot close a new one. After a success the form stays locked until it is gone.
+      // saving cannot close a new one.
       new Promise<void>((unlock) => {
         mutate(values, {
-          onSuccess: () => void leave(),
+          onSuccess: () =>
+            void leave().then(() => {
+              unlock();
+            }),
           onError: (error) => {
             showApiError(error, Object.keys(getValues()) as FieldPath<Input>[], setError);
             unlock();

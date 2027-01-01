@@ -235,3 +235,9 @@ test("there is no editor for settings, a career or announcements", async () => {
 
   expect(headings).toEqual(["Profile", "技術スタック", "連絡先リンク", "Engineering", "Hobby"]);
 });
+
+test("an address that makes no sense shows the profile", async () => {
+  open("/profile?skill=x&link=1.5");
+
+  expect(await field("肩書き")).toHaveValue("Engineer");
+});

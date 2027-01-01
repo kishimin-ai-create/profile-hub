@@ -247,10 +247,17 @@ describe("while a project is saved", () => {
     return { portfolio, answer };
   };
 
-  test("nothing can be typed that would get lost", async () => {
+  test("nothing can be typed that would get lost, and the page is never sent", async () => {
+    const sent: boolean[] = [];
+    const listen = (event: Event) => void sent.push(!event.defaultPrevented);
+    window.addEventListener("submit", listen);
     await openWhileSaving();
 
+    await press("保存しています…");
+    window.removeEventListener("submit", listen);
+
     expect(await field("名前")).toBeDisabled();
+    expect(sent).toEqual([false, false]);
   });
 
   test("whoever leaves is not brought back", async () => {

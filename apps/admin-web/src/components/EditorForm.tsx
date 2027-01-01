@@ -34,13 +34,10 @@ export const EditorForm = <Input extends FieldValues, Output>({
   const submit = handleSubmit(
     (values) =>
       // `mutate` calls these only while this editor is there, so that an old one that is still
-      // saving cannot close a new one.
+      // saving cannot close a new one. After a success the form stays locked until `leave` is done.
       new Promise<void>((unlock) => {
         mutate(values, {
-          onSuccess: () =>
-            void leave().then(() => {
-              unlock();
-            }),
+          onSuccess: () => void leave(),
           onError: (error) => {
             showApiError(error, Object.keys(getValues()) as FieldPath<Input>[], setError);
             unlock();
@@ -54,11 +51,10 @@ export const EditorForm = <Input extends FieldValues, Output>({
       noValidate
       className={"flex max-w-[520px] flex-col gap-4"}
       onSubmit={(event) => {
-        if (isSubmitting) {
-          event.preventDefault();
-          return;
+        event.preventDefault();
+        if (!isSubmitting) {
+          void submit();
         }
-        void submit(event);
       }}
     >
       <UnsavedChanges hasChanges={isDirty} />

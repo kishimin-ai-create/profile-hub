@@ -23,7 +23,7 @@ type ProfileFormProps = {
 export const ProfileForm = ({ profile }: ProfileFormProps) => {
   const form = useForm({
     resolver: zodResolver(profileSchema),
-    defaultValues: profile ?? { name: "", title: "", bio: "", avatar: "" },
+    defaultValues: profile ?? {},
   });
   const { register, formState, reset, getValues } = form;
   const { errors } = formState;

@@ -237,10 +237,14 @@ describe("when nothing can be loaded", () => {
     expect(result.current.list.data).toEqual(entries(1, 2, 3));
   });
 
-  test("a change that was saved stays, next to one that failed", async () => {
+  test.each([
+    ["first", 1, entries(2, 3)],
+    ["second", 2, entries(1, 3)],
+  ])("only the change that was saved stays, the %s", async (_, saved, left) => {
     const { result, client, loadList, sendDeletion } = await start();
     loadList.mockRejectedValue(offline);
-    sendDeletion.mockRejectedValueOnce(offline);
+    const answers = new Map([[saved, Promise.resolve()]]);
+    sendDeletion.mockImplementation((id) => answers.get(id) ?? Promise.reject(offline));
 
     act(() => {
       result.current.actions.remove(1);
@@ -253,7 +257,7 @@ describe("when nothing can be loaded", () => {
       expect(client.isMutating()).toBe(0);
     });
 
-    expect(result.current.list.data).toEqual(entries(1, 3));
+    expect(result.current.list.data).toEqual(left);
   });
 
   test("the next change starts from what is known by then", async () => {

@@ -29,8 +29,10 @@
     "api:generate": "orval"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.1.2",
     "@profile-hub/types": "workspace:*",
     "@profile-hub/utils": "workspace:*",
+    "@radix-ui/react-alert-dialog": "^1.2.8",
     "@tanstack/react-query": "^5.100.14",
     "@tanstack/react-query-devtools": "^5.100.14",
     "@tanstack/react-router": "^1.172.1",

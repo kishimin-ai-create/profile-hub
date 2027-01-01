@@ -13,6 +13,10 @@ export const listSkillsResponseIdMax = 9007199254740991;
 export const listSkillsResponseDisplayOrderMin = 0;
 export const listSkillsResponseDisplayOrderMax = 9007199254740991;
 
+export const listSkillsResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const ListSkillsResponseItem = zod.object({
   id: zod.int().min(listSkillsResponseIdMin).max(listSkillsResponseIdMax),
   name: zod.string(),
@@ -20,6 +24,7 @@ export const ListSkillsResponseItem = zod.object({
     .int()
     .min(listSkillsResponseDisplayOrderMin)
     .max(listSkillsResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(listSkillsResponseUpdatedAtRegExp),
 });
 export const ListSkillsResponse = zod.array(ListSkillsResponseItem);
 
@@ -39,6 +44,10 @@ export const createSkillResponseIdMax = 9007199254740991;
 export const createSkillResponseDisplayOrderMin = 0;
 export const createSkillResponseDisplayOrderMax = 9007199254740991;
 
+export const createSkillResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const CreateSkillResponse = zod.object({
   id: zod.int().min(createSkillResponseIdMin).max(createSkillResponseIdMax),
   name: zod.string(),
@@ -46,6 +55,7 @@ export const CreateSkillResponse = zod.object({
     .int()
     .min(createSkillResponseDisplayOrderMin)
     .max(createSkillResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(createSkillResponseUpdatedAtRegExp),
 });
 
 export const reorderSkillsBodyIdsItemExclusiveMin = 0;
@@ -82,6 +92,10 @@ export const updateSkillResponseIdMax = 9007199254740991;
 export const updateSkillResponseDisplayOrderMin = 0;
 export const updateSkillResponseDisplayOrderMax = 9007199254740991;
 
+export const updateSkillResponseUpdatedAtRegExp = new RegExp(
+  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+);
+
 export const UpdateSkillResponse = zod.object({
   id: zod.int().min(updateSkillResponseIdMin).max(updateSkillResponseIdMax),
   name: zod.string(),
@@ -89,6 +103,7 @@ export const UpdateSkillResponse = zod.object({
     .int()
     .min(updateSkillResponseDisplayOrderMin)
     .max(updateSkillResponseDisplayOrderMax),
+  updatedAt: zod.iso.datetime({ offset: true }).regex(updateSkillResponseUpdatedAtRegExp),
 });
 
 export const deleteSkillPathIdExclusiveMin = 0;

@@ -12,7 +12,15 @@ import {
 import { readPublicProfile } from "../usecases/read-profile";
 import { answer, invalidInput, unauthenticated } from "./answers";
 import { collectionRoutes, listOfSection, wholeList } from "./collection";
-import { displayOrder, id, linkAddress, requiredText, section, webAddress } from "./fields";
+import {
+  displayOrder,
+  id,
+  linkAddress,
+  requiredText,
+  section,
+  updatedAt,
+  webAddress,
+} from "./fields";
 
 const kind = z.enum(linkKinds);
 
@@ -34,9 +42,11 @@ const profileSchema = z
   .object({ name: z.string(), title: z.string(), bio: z.string(), avatar: z.string() })
   .meta({ ref: "Profile" });
 const publicSkillSchema = z.object({ id, name: z.string() }).meta({ ref: "PublicSkill" });
-const skillSchema = publicSkillSchema.extend({ displayOrder }).meta({ ref: "Skill" });
+const skillSchema = publicSkillSchema.extend({ displayOrder, updatedAt }).meta({ ref: "Skill" });
 const publicLinkSchema = z.object({ id, kind, url: z.string() }).meta({ ref: "PublicLink" });
-const linkSchema = publicLinkSchema.extend({ section, displayOrder }).meta({ ref: "Link" });
+const linkSchema = publicLinkSchema
+  .extend({ section, displayOrder, updatedAt })
+  .meta({ ref: "Link" });
 
 const savedProfileSchema = profileSchema.nullable();
 const publicProfileSchema = z

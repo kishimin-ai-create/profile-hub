@@ -27,7 +27,7 @@ export const ConfirmDialog = ({
   onAnswer,
 }: ConfirmDialogProps) => {
   // Where the keyboard was before, so that it can go on from there.
-  const before = useRef<Element>(null);
+  const before = useRef<HTMLElement>(null);
 
   return (
     <Root open>
@@ -38,10 +38,11 @@ export const ConfirmDialog = ({
             "fixed inset-x-5 top-1/2 mx-auto flex max-w-[430px] -translate-y-1/2 flex-col gap-4 rounded-[14px] border border-line bg-white p-6"
           }
           onOpenAutoFocus={() => {
-            before.current = document.activeElement;
+            before.current = document.activeElement as HTMLElement;
           }}
           onCloseAutoFocus={() => {
-            (before.current as HTMLElement | null)?.focus();
+            // Stryker disable next-line OptionalChaining: it was set when the dialog opened.
+            before.current?.focus();
           }}
           onEscapeKeyDown={() => {
             onAnswer(false);

@@ -13,9 +13,8 @@ type ProjectListProps = { section: Section; projects: readonly Project[] };
 
 /** The projects of one section. Moving them never touches the other section. */
 export const ProjectList = ({ section, projects }: ProjectListProps) => {
-  const { reorder, remove } = useEntryList<Project>({
-    queryKey: getListProjectsQueryKey(),
-    sendOrder: (entries) => reorderProjects({ section, ids: entries.map(({ id }) => id) }),
+  const { reorder, remove } = useEntryList(getListProjectsQueryKey(), {
+    sendOrder: (ids) => reorderProjects({ section, ids }),
     sendDeletion: deleteProject,
   });
   const label = sectionLabels[section];

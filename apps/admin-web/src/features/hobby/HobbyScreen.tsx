@@ -7,14 +7,13 @@ import {
 import { EntryList } from "@/components/EntryList";
 import { PageHeading } from "@/components/PageHeading";
 import { QueryResult } from "@/components/QueryResult";
-import { useEntryList } from "@/hooks/use-entry-list";
-import type { Favourite } from "@/models";
+import { useEntryList, useShownEntries } from "@/hooks/use-entry-list";
 
 export const HobbyScreen = () => {
   const query = useListFavourites();
-  const { reorder, remove } = useEntryList<Favourite>({
-    queryKey: getListFavouritesQueryKey(),
-    sendOrder: (entries) => reorderFavourites({ ids: entries.map(({ id }) => id) }),
+  const withChanges = useShownEntries(getListFavouritesQueryKey());
+  const { reorder, remove } = useEntryList(getListFavouritesQueryKey(), {
+    sendOrder: (ids) => reorderFavourites({ ids }),
     sendDeletion: deleteFavourite,
   });
 
@@ -27,7 +26,7 @@ export const HobbyScreen = () => {
       <QueryResult query={query}>
         {(favourites) => (
           <EntryList
-            entries={favourites}
+            entries={withChanges(favourites)}
             nameOf={({ name }) => name}
             onReorder={reorder}
             onDelete={remove}

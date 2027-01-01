@@ -2,37 +2,56 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
-import { useEntryList } from "./use-entry-list";
+import { useEntryList, useShownEntries } from "./use-entry-list";
+import { deferred } from "@/tests/deferred";
 
 type Entry = { id: number };
 
-type Actions = ReturnType<typeof useEntryList<Entry>>;
-
 const entries = (...ids: number[]) => ids.map((id) => ({ id }));
+const offline = new Error("offline");
 
-/** Uses a list next to another one. Nothing is answered before the test says so. */
+/** One request that the test answers when it wants to. */
+const aRequest = () => {
+  const calls: ReturnType<typeof deferred<void>>[] = [];
+  const send = vi.fn<(change: number | number[]) => Promise<void>>().mockImplementation(() => {
+    const call = deferred<void>();
+    calls.push(call);
+    return call.promise;
+  });
+  const settle = (finish: (call: ReturnType<typeof deferred<void>>) => void) =>
+    waitFor(() => {
+      expect(calls).not.toHaveLength(0);
+      calls.splice(0, 1).forEach(finish);
+    });
+  return {
+    send,
+    succeed: () =>
+      settle(({ resolve }) => {
+        resolve();
+      }),
+    fail: () =>
+      settle(({ reject }) => {
+        reject(offline);
+      }),
+  };
+};
+
+/** Shows a list next to another one. */
 const start = async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const loadList = vi.fn<() => Promise<Entry[]>>().mockResolvedValue(entries(1, 2, 3));
-  const loadOther = vi.fn<() => Promise<Entry[]>>().mockResolvedValue(entries(9));
-  const answers: (() => void)[] = [];
-  const waitForAnswer = () => new Promise<void>((resolve) => answers.push(resolve));
-  const sendOrder = vi.fn<(entries: Entry[]) => Promise<void>>().mockImplementation(waitForAnswer);
-  const sendDeletion = vi.fn<(id: number) => Promise<void>>().mockResolvedValue();
-  const sendOtherOrder = vi.fn<() => Promise<void>>().mockImplementation(waitForAnswer);
-
+  const load = vi.fn<() => Promise<Entry[]>>().mockResolvedValue(entries(1, 2, 3));
+  const loadOther = vi.fn<() => Promise<Entry[]>>().mockResolvedValue(entries(8, 9));
+  const order = aRequest();
+  const deletion = aRequest();
   const { result } = renderHook(
     () => ({
-      list: useQuery({ queryKey: ["list"], queryFn: loadList }),
-      other: useQuery({ queryKey: ["other"], queryFn: loadOther }),
-      actions: useEntryList<Entry>({
-        queryKey: ["list"],
-        sendOrder,
-        sendDeletion,
-      }),
-      otherActions: useEntryList<Entry>({
-        queryKey: ["other"],
-        sendOrder: sendOtherOrder,
+      shown: useShownEntries(["list"])(useQuery({ queryKey: ["list"], queryFn: load }).data ?? []),
+      other: useShownEntries(["other"])(
+        useQuery({ queryKey: ["other"], queryFn: loadOther }).data ?? [],
+      ),
+      actions: useEntryList(["list"], { sendOrder: order.send, sendDeletion: deletion.send }),
+      otherActions: useEntryList(["other"], {
+        sendOrder: () => Promise.resolve(),
         sendDeletion: () => Promise.resolve(),
       }),
     }),
@@ -42,257 +61,163 @@ const start = async () => {
       ),
     },
   );
-  await waitFor(() => {
-    expect(result.current.list.data).toEqual(entries(1, 2, 3));
-    expect(result.current.other.data).toEqual(entries(9));
-  });
-  const answerNext = async () => {
-    await waitFor(() => {
-      expect(answers).not.toHaveLength(0);
+  const shows = (...ids: number[]) =>
+    waitFor(() => {
+      expect(result.current.shown).toEqual(entries(...ids));
     });
-    await act(async () => {
-      answers.shift()?.();
-      await Promise.resolve();
+  await shows(1, 2, 3);
+  await waitFor(() => {
+    expect(result.current.other).toEqual(entries(8, 9));
+  });
+  const reorder = (...ids: number[]) => {
+    act(() => {
+      result.current.actions.reorder(entries(...ids));
     });
   };
-  return { result, client, loadList, loadOther, sendOrder, sendDeletion, answerNext };
+  const remove = (id: number) => {
+    act(() => {
+      result.current.actions.remove(id);
+    });
+  };
+  return { result, client, load, loadOther, order, deletion, shows, reorder, remove };
 };
 
-describe("reordering", () => {
-  test("shows the new order at once and keeps the entries that were not named", async () => {
-    const { result } = await start();
+describe("a change", () => {
+  test("shows at once, without touching another list", async () => {
+    const { result, reorder, remove, shows } = await start();
 
-    act(() => {
-      result.current.actions.reorder(entries(3, 2));
-    });
+    reorder(3, 2, 1);
+    remove(2);
 
+    await shows(3, 1);
+    expect(result.current.other).toEqual(entries(8, 9));
+  });
+
+  test("is sent after the one before it", async () => {
+    const { order, deletion, reorder, remove, shows } = await start();
+
+    reorder(3, 2, 1);
+    remove(2);
+    await shows(3, 1);
+
+    expect(order.send).toHaveBeenCalledExactlyOnceWith([3, 2, 1]);
+    expect(deletion.send).not.toHaveBeenCalled();
+    await order.succeed();
     await waitFor(() => {
-      expect(result.current.list.data).toEqual(entries(1, 3, 2));
+      expect(deletion.send).toHaveBeenCalledExactlyOnceWith(2);
     });
   });
 
-  test("ignores an older answer that arrives afterwards", async () => {
-    const { result, client, loadList, loadOther } = await start();
-    const late: ((value: Entry[]) => void)[] = [];
-    const answerLater = () => new Promise<Entry[]>((resolve) => late.push(resolve));
-    loadList.mockImplementationOnce(answerLater);
-    loadOther.mockImplementationOnce(answerLater);
+  test("does not wait for a change of another list", async () => {
+    const { result, reorder, loadOther } = await start();
+    reorder(3, 2, 1);
+
+    act(() => {
+      result.current.otherActions.remove(8);
+    });
+
+    await waitFor(() => {
+      expect(loadOther).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  test("stays visible while the list is loaded again", async () => {
+    const { result, client, load, remove, shows } = await start();
+    remove(1);
+    await shows(2, 3);
+
+    load.mockResolvedValue(entries(1, 2, 3, 4));
+    await act(() => client.refetchQueries({ queryKey: ["list"] }));
+
+    await waitFor(() => {
+      expect(result.current.shown).toEqual(entries(2, 3, 4));
+    });
+  });
+});
+
+describe("a saved change", () => {
+  test("stays when nothing can be loaded", async () => {
+    const { client, load, deletion, remove, shows } = await start();
+    load.mockRejectedValue(offline);
+    remove(1);
+
+    await deletion.succeed();
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+
+    await shows(2, 3);
+  });
+
+  test("is not undone by an older answer, while another list still gets its own", async () => {
+    const { result, client, load, loadOther, deletion, remove, shows } = await start();
+    const [late, lateOther] = [deferred<Entry[]>(), deferred<Entry[]>()];
+    load.mockReturnValueOnce(late.promise).mockRejectedValue(offline);
+    loadOther.mockReturnValueOnce(lateOther.promise);
+    remove(1);
     act(() => {
       void client.refetchQueries();
     });
 
-    act(() => {
-      result.current.actions.reorder(entries(3, 2, 1));
-    });
+    await deletion.succeed();
     await waitFor(() => {
-      expect(result.current.list.data).toEqual(entries(3, 2, 1));
+      expect(client.isMutating()).toBe(0);
     });
-    act(() => {
-      late.forEach((answer) => {
-        answer(entries(7));
-      });
+    await act(async () => {
+      late.resolve(entries(1, 2, 3));
+      lateOther.resolve(entries(7));
+      await Promise.all([late.promise, lateOther.promise]);
     });
 
-    // The other list was not touched, so its answer counts.
     await waitFor(() => {
-      expect(result.current.other.data).toEqual(entries(7));
+      expect(result.current.other).toEqual(entries(7));
     });
-    expect(result.current.list.data).toEqual(entries(3, 2, 1));
+    await shows(2, 3);
   });
 
-  test("sends one order after the other, and loads only this list, after the last one", async () => {
-    const { result, loadList, loadOther, sendOrder, answerNext } = await start();
-    act(() => {
-      result.current.actions.reorder(entries(2, 1, 3));
-      result.current.actions.reorder(entries(2, 3, 1));
+  test("loads this list again, and only after the last one", async () => {
+    const { load, loadOther, order, reorder } = await start();
+    reorder(2, 1, 3);
+    reorder(2, 3, 1);
+
+    await order.succeed();
+    await waitFor(() => {
+      expect(order.send).toHaveBeenCalledTimes(2);
     });
+    expect(load).toHaveBeenCalledTimes(1);
+    await order.succeed();
 
     await waitFor(() => {
-      expect(result.current.list.data).toEqual(entries(2, 3, 1));
-    });
-    expect(sendOrder).toHaveBeenCalledTimes(1);
-    await answerNext();
-    await waitFor(() => {
-      expect(sendOrder).toHaveBeenCalledTimes(2);
-    });
-    expect(loadList).toHaveBeenCalledTimes(1);
-    await answerNext();
-
-    await waitFor(() => {
-      expect(loadList).toHaveBeenCalledTimes(2);
+      expect(load).toHaveBeenCalledTimes(2);
     });
     expect(loadOther).toHaveBeenCalledTimes(1);
   });
+});
 
-  test("does not wait for the order of another list", async () => {
-    const { result, loadOther, loadList, sendOrder, answerNext } = await start();
-    act(() => {
-      result.current.actions.reorder(entries(2, 1, 3));
-      result.current.otherActions.reorder(entries(9));
-    });
+test("a failed change disappears, and a saved one before it stays", async () => {
+  const { result, load, deletion, remove, shows } = await start();
+  load.mockRejectedValue(offline);
+  remove(1);
+  remove(2);
+  await shows(3);
 
-    await waitFor(() => {
-      expect(sendOrder).toHaveBeenCalledOnce();
-    });
-    await answerNext();
-    await answerNext();
+  await deletion.succeed();
+  await deletion.fail();
 
-    await waitFor(() => {
-      expect([loadList.mock.calls.length, loadOther.mock.calls.length]).toEqual([2, 2]);
-    });
+  await waitFor(() => {
+    expect(result.current.shown).toEqual(entries(2, 3));
   });
 });
 
-test("an order also works when the list has not been loaded", async () => {
-  const sendOrder = vi.fn<(entries: Entry[]) => Promise<void>>().mockResolvedValue();
-  const client = new QueryClient();
-  const { result } = renderHook(
-    () =>
-      useEntryList<Entry>({
-        queryKey: ["list"],
-        sendOrder,
-        sendDeletion: vi.fn<() => Promise<void>>(),
-      }),
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
-    },
-  );
+test("a failed change disappears at once, even while the list is still loading", async () => {
+  const { result, load, deletion, remove, shows } = await start();
+  load.mockReturnValue(new Promise(() => undefined));
+  remove(1);
+  await shows(2, 3);
 
-  act(() => {
-    result.current.reorder(entries(2, 1));
-  });
+  await deletion.fail();
 
   await waitFor(() => {
-    expect(sendOrder).toHaveBeenCalledOnce();
+    expect(result.current.shown).toEqual(entries(1, 2, 3));
   });
-  expect(client.getQueryData(["list"])).toEqual(entries(2, 1));
-});
-
-test("a deletion shows at once and waits for the order that was sent before", async () => {
-  const { result, sendDeletion, answerNext } = await start();
-
-  act(() => {
-    result.current.actions.reorder(entries(2, 1, 3));
-    result.current.actions.remove(3);
-  });
-  await waitFor(() => {
-    expect(result.current.list.data).toEqual(entries(2, 1));
-  });
-  expect(sendDeletion).not.toHaveBeenCalled();
-  await answerNext();
-
-  await waitFor(() => {
-    expect(sendDeletion).toHaveBeenCalledExactlyOnceWith(3, expect.anything());
-  });
-});
-
-test.each([
-  [
-    "a deletion",
-    ({ remove }: Actions) => {
-      remove(1);
-    },
-  ],
-  [
-    "an order",
-    ({ reorder }: Actions) => {
-      reorder(entries(3, 2, 1));
-    },
-  ],
-])("%s that fails is taken back, even when nothing can be loaded", async (_, change) => {
-  const { result, loadList, sendOrder, sendDeletion } = await start();
-  const offline = new Error("offline");
-  loadList.mockRejectedValue(offline);
-  sendOrder.mockRejectedValue(offline);
-  sendDeletion.mockRejectedValue(offline);
-
-  act(() => {
-    change(result.current.actions);
-  });
-
-  await waitFor(() => {
-    expect(loadList.mock.calls.length).toBeGreaterThan(1);
-  });
-  expect(result.current.list.data).toEqual(entries(1, 2, 3));
-});
-
-describe("when nothing can be loaded", () => {
-  const offline = new Error("offline");
-
-  test("several changes that fail are all taken back", async () => {
-    const { result, client, loadList, sendDeletion } = await start();
-    loadList.mockRejectedValue(offline);
-    sendDeletion.mockRejectedValue(offline);
-
-    act(() => {
-      result.current.actions.remove(1);
-      result.current.actions.remove(2);
-    });
-    await waitFor(() => {
-      expect(client.isMutating()).toBe(0);
-    });
-
-    expect(result.current.list.data).toEqual(entries(1, 2, 3));
-  });
-
-  test.each([
-    ["first", 1, entries(2, 3)],
-    ["second", 2, entries(1, 3)],
-  ])("only the change that was saved stays, the %s", async (_, saved, left) => {
-    const { result, client, loadList, sendDeletion } = await start();
-    loadList.mockRejectedValue(offline);
-    const answers = new Map([[saved, Promise.resolve()]]);
-    sendDeletion.mockImplementation((id) => answers.get(id) ?? Promise.reject(offline));
-
-    act(() => {
-      result.current.actions.remove(1);
-      result.current.actions.remove(2);
-    });
-    await waitFor(() => {
-      expect(sendDeletion).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
-      expect(client.isMutating()).toBe(0);
-    });
-
-    expect(result.current.list.data).toEqual(left);
-  });
-
-  test("the next change starts from what is known by then", async () => {
-    const { result, client, loadList, sendDeletion } = await start();
-    act(() => {
-      result.current.actions.remove(1);
-    });
-    await waitFor(() => {
-      expect(client.isMutating()).toBe(0);
-    });
-    loadList.mockResolvedValue(entries(5, 6));
-    await act(() => client.refetchQueries({ queryKey: ["list"] }));
-    sendDeletion.mockRejectedValue(offline);
-    loadList.mockRejectedValue(offline);
-
-    act(() => {
-      result.current.actions.remove(5);
-    });
-    await waitFor(() => {
-      expect(client.isMutating()).toBe(0);
-    });
-
-    expect(result.current.list.data).toEqual(entries(5, 6));
-  });
-});
-
-test("deleting loads this list again, and no other", async () => {
-  const { result, loadList, loadOther } = await start();
-
-  act(() => {
-    result.current.actions.remove(1);
-  });
-
-  await waitFor(() => {
-    expect(loadList).toHaveBeenCalledTimes(2);
-  });
-  expect(loadOther).toHaveBeenCalledTimes(1);
 });

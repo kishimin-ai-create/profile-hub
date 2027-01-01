@@ -2,14 +2,16 @@ import type { Section } from "@profile-hub/types";
 import { useState } from "react";
 import { ProjectList } from "./ProjectList";
 import { SectionFilter } from "./SectionFilter";
-import { useListProjects } from "@/api/endpoints/projects/projects";
+import { getListProjectsQueryKey, useListProjects } from "@/api/endpoints/projects/projects";
 import { PageHeading } from "@/components/PageHeading";
 import { QueryResult } from "@/components/QueryResult";
 import { Stats } from "@/components/Stats";
+import { useShownEntries } from "@/hooks/use-entry-list";
 import { sectionLabels, sections } from "@/lib/sections";
 
 export const PortfolioScreen = () => {
   const query = useListProjects();
+  const withChanges = useShownEntries(getListProjectsQueryKey());
   const [chosen, setChosen] = useState<Section>();
   const shownSections = sections.filter((section) => chosen === undefined || section === chosen);
 
@@ -19,7 +21,9 @@ export const PortfolioScreen = () => {
       <SectionFilter chosen={chosen} onChoose={setChosen} />
       <QueryResult query={query}>
         {(projects) => {
-          const shown = projects.filter(({ section }) => shownSections.includes(section));
+          const shown = withChanges(projects).filter(({ section }) =>
+            shownSections.includes(section),
+          );
           return (
             <>
               <Stats

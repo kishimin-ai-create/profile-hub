@@ -144,6 +144,19 @@ describe("an existing project", () => {
     expect(portfolio.entries[0]).toEqual({ ...projects[0], name: "New name" });
   });
 
+  test("keeps technologies with a comma when only something else is changed", async () => {
+    const technologies = ["Sample, Inc. SDK", "React"];
+    const portfolio = fakeCollection("portfolio", [aProject({ id: 1, technologies })]);
+    open("/portfolio/1");
+    server.use(...portfolio.handlers);
+    await write("名前", "New name");
+
+    await press("保存する");
+
+    expect(await screen.findByText("New name")).toBeInTheDocument();
+    expect(portfolio.state.entries[0]).toMatchObject({ technologies });
+  });
+
   test("comes last when it moves to the other section", async () => {
     const { portfolio } = open("/portfolio/1");
 

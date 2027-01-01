@@ -56,6 +56,20 @@ describe("loading", () => {
   });
 });
 
+test("loading again stays where it is when the session has ended", async () => {
+  const client = createQueryClient(onSessionEnd);
+  client.setQueryData(["projects"], ["an invented project"]);
+
+  await client
+    .fetchQuery({
+      queryKey: ["projects"],
+      queryFn: () => Promise.reject(failure("unauthenticated")),
+    })
+    .catch(() => undefined);
+
+  expect(onSessionEnd).not.toHaveBeenCalled();
+});
+
 describe("saving", () => {
   test("tells a failure in a notification", async () => {
     await save(failure("unexpected"));

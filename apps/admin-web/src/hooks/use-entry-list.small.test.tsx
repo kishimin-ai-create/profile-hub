@@ -6,6 +6,8 @@ import { useEntryList } from "./use-entry-list";
 
 type Entry = { id: number };
 
+type Actions = ReturnType<typeof useEntryList<Entry>>;
+
 const entries = (...ids: number[]) => ids.map((id) => ({ id }));
 
 /** Uses a list next to another one. Nothing is answered before the test says so. */
@@ -184,6 +186,36 @@ test("a deletion shows at once and waits for the order that was sent before", as
   await waitFor(() => {
     expect(sendDeletion).toHaveBeenCalledExactlyOnceWith(3, expect.anything());
   });
+});
+
+test.each([
+  [
+    "a deletion",
+    ({ remove }: Actions) => {
+      remove(1);
+    },
+  ],
+  [
+    "an order",
+    ({ reorder }: Actions) => {
+      reorder(entries(3, 2, 1));
+    },
+  ],
+])("%s that fails is taken back, even when nothing can be loaded", async (_, change) => {
+  const { result, loadList, sendOrder, sendDeletion } = await start();
+  const offline = new Error("offline");
+  loadList.mockRejectedValue(offline);
+  sendOrder.mockRejectedValue(offline);
+  sendDeletion.mockRejectedValue(offline);
+
+  act(() => {
+    change(result.current.actions);
+  });
+
+  await waitFor(() => {
+    expect(loadList.mock.calls.length).toBeGreaterThan(1);
+  });
+  expect(result.current.list.data).toEqual(entries(1, 2, 3));
 });
 
 test("deleting loads this list again, and no other", async () => {

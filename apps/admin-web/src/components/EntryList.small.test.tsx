@@ -74,6 +74,9 @@ describe("moving an entry", () => {
 
 test("after a deletion the focus stays at the list, which says what happened", async () => {
   const { rerender } = render(list([a]));
+  expect(screen.queryByText("まだ何も登録されていません。")).not.toBeInTheDocument();
+  // Only the code moves the focus here. Pressing Tab skips the list itself.
+  expect(screen.getByRole("group", { name: "一覧" })).toHaveAttribute("tabindex", "-1");
   await userEvent.click(button("「A」を削除"));
   await userEvent.click(button("削除する"));
 

@@ -204,7 +204,7 @@ describe("an existing project", () => {
     expect(await field("名前")).toHaveValue("New name");
   });
 
-  test("says above the form when the server has a problem, and only there", async () => {
+  test("says above the form when the server has a problem, and can be saved again", async () => {
     open("/portfolio/1");
     server.use(http.put("*/api/admin/portfolio/1", () => failure(500, "unexpected")));
     await write("名前", "New name");
@@ -212,6 +212,8 @@ describe("an existing project", () => {
     await press("保存する");
 
     expect(await screen.findAllByText(/サーバーで問題が起きました/)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled();
+    expect(await field("名前")).toBeEnabled();
   });
 });
 

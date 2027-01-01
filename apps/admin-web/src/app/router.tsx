@@ -7,13 +7,12 @@ import {
 } from "@tanstack/react-router";
 import { z } from "zod";
 import { AppLayout } from "./AppLayout";
+import { HobbyRoute, ProfileRoute } from "./editable-screens";
 import { LoadError, NotFound } from "./fallbacks";
 import { LoginPage } from "./LoginPage";
 import { refreshSession } from "@/api/endpoints/authentication/authentication";
 import { Loading } from "@/components/Loading";
-import { PageHeading } from "@/components/PageHeading";
 import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
-import { HobbyScreen } from "@/features/hobby/HobbyScreen";
 import { PortfolioScreen } from "@/features/portfolio/PortfolioScreen";
 import { ProjectEditorScreen } from "@/features/portfolio/ProjectEditorScreen";
 import { isUnauthenticated } from "@/lib/api-error";
@@ -39,6 +38,12 @@ const skipLogin = async () => {
   }
   redirect({ to: "/dashboard", throw: true });
 };
+
+/** The entry in the editor. Anything that makes no sense means none. */
+const editedEntry = z
+  .union([z.literal("new"), z.int()])
+  .optional()
+  .catch(undefined);
 
 const rootRoute = createRootRoute();
 
@@ -74,7 +79,7 @@ const portfolioRoute = createRoute({
 const newProjectRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/portfolio/new",
-  component: () => <ProjectEditorScreen />,
+  component: () => <ProjectEditorScreen id={"new"} />,
 });
 const projectRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -85,18 +90,14 @@ const projectRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/profile",
-  component: () => <PageHeading>{"Profile"}</PageHeading>,
+  validateSearch: z.object({ skill: editedEntry, link: editedEntry }),
+  component: ProfileRoute,
 });
 const hobbyRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/hobby",
-  validateSearch: z.object({
-    edit: z
-      .union([z.literal("new"), z.int()])
-      .optional()
-      .catch(undefined),
-  }),
-  component: () => <HobbyScreen edit={hobbyRoute.useSearch().edit} />,
+  validateSearch: z.object({ edit: editedEntry }),
+  component: HobbyRoute,
 });
 
 const routeTree = rootRoute.addChildren([

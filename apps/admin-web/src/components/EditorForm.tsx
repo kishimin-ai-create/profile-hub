@@ -9,7 +9,7 @@ import { showApiError } from "@/lib/form-errors";
 type EditorFormProps<Input extends FieldValues, Output> = {
   form: UseFormReturn<Input, unknown, Output>;
   save: (values: Output) => Promise<unknown>;
-  /** Leaves the editor, without the warning of this form. */
+  /** Leaves the editor without the warning of this form, or makes it ready for more changes. */
   leave: () => Promise<unknown>;
   children: ReactNode;
 };
@@ -34,7 +34,7 @@ export const EditorForm = <Input extends FieldValues, Output>({
   const submit = handleSubmit(
     (values) =>
       // `mutate` calls these only while this editor is there, so that an old one that is still
-      // saving cannot close a new one. After a success the form stays locked until it is gone.
+      // saving cannot close a new one. After a success the form stays locked until `leave` is done.
       new Promise<void>((unlock) => {
         mutate(values, {
           onSuccess: () => void leave(),
@@ -50,7 +50,12 @@ export const EditorForm = <Input extends FieldValues, Output>({
     <form
       noValidate
       className={"flex max-w-[520px] flex-col gap-4"}
-      onSubmit={(event) => void submit(event)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!isSubmitting) {
+          void submit();
+        }
+      }}
     >
       <UnsavedChanges hasChanges={isDirty} />
 
@@ -67,7 +72,8 @@ export const EditorForm = <Input extends FieldValues, Output>({
 
       {isDirty && <p className={"text-xs font-semibold text-danger"}>{"未保存の変更があります"}</p>}
 
-      <Button type={"submit"} disabled={isSubmitting} className={"self-start"}>
+      {/* Not `disabled`, which would take the focus away from a form that stays. */}
+      <Button type={"submit"} aria-disabled={isSubmitting} className={"self-start"}>
         {isSubmitting ? "保存しています…" : "保存する"}
       </Button>
     </form>

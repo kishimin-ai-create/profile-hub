@@ -31,6 +31,9 @@ export const startFakeApi = () => {
     // Nothing is registered unless a test says so.
     http.get("*/api/admin/portfolio", () => HttpResponse.json([])),
     http.get("*/api/admin/favourites", () => HttpResponse.json([])),
+    http.get("*/api/admin/skills", () => HttpResponse.json([])),
+    http.get("*/api/admin/links", () => HttpResponse.json([])),
+    http.get("*/api/admin/profile", () => HttpResponse.json(null)),
     http.post(`${auth}/login`, async ({ request }) => {
       const credentials = await request.json();
       signIns.push(credentials);

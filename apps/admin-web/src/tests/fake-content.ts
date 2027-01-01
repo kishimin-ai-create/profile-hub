@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import type { Favourite, Project } from "@/models";
+import type { Favourite, Link, Project, Skill } from "@/models";
 
 export const aProject = (project: Partial<Project> & Pick<Project, "id">): Project => ({
   section: "engineering",
@@ -21,6 +21,22 @@ export const aFavourite = (favourite: Partial<Favourite> & Pick<Favourite, "id">
   displayOrder: favourite.id,
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...favourite,
+});
+
+export const aSkill = (skill: Partial<Skill> & Pick<Skill, "id">): Skill => ({
+  name: `Skill ${skill.id}`,
+  displayOrder: skill.id,
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  ...skill,
+});
+
+export const aLink = (link: Partial<Link> & Pick<Link, "id">): Link => ({
+  section: "engineering",
+  kind: "github",
+  url: `https://example.com/${link.id}`,
+  displayOrder: link.id,
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  ...link,
 });
 
 /** The answers of the API for one list. It keeps what the console changes, and every order. */

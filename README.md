@@ -32,15 +32,15 @@ console, and an API.
 profile-hub is three applications, so the tools used to edit the site stay out of what a visitor
 downloads:
 
-- **public-web** — self-introduction, hobby articles, and engineering articles. No authentication,
-  and no authentication dependencies in the bundle.
-- **admin-web** — article, profile, skill, social link, and announcement management. Administrator
-  only.
-- **api** — the data behind both, keeping draft and published articles separate so a draft cannot
-  reach the public site.
+- **public-web** — the person's work (Engineering) and hobbies (Hobby), as two separate sections. No
+  authentication, and no authentication dependencies in the bundle.
+- **admin-web** — management of the profile, skills, contact links, projects and favourites.
+  Administrator only.
+- **api** — the data behind both. What the public site reads and what the console manages are
+  separate addresses, and only the second needs a session.
 
-Articles are one entity distinguished by a `type` field (`hobby` / `engineering`) rather than one
-table per category, so adding a category later adds neither tables, endpoints, nor screens.
+Projects and contact links are one entity each, distinguished by a `section` field (`engineering` /
+`hobby`), so adding a section later needs neither tables nor endpoints.
 
 This repository was previously **Daybook**, a diary application. Its application sources were
 removed, and the configuration, CI workflows, and documents are being rewritten around profile-hub.
@@ -50,14 +50,14 @@ removed, and the configuration, CI workflows, and documents are being rewritten 
 ## Project Status
 
 The monorepo, the shared lint baseline, and the CI workflows are in place. The applications are
-being built, starting with the API. The administrator console has its frame. The public site is
+being built, starting with the API. The administrator console has its screens. The public site is
 still a scaffold.
 
 | Area              | State                                                                      |
 | ----------------- | -------------------------------------------------------------------------- |
 | `apps/api`        | The authentication and every endpoint of v1                                |
 | `apps/public-web` | Vite scaffold that renders a placeholder. No routing, no pages             |
-| `apps/admin-web`  | Everything but the profile screen                                          |
+| `apps/admin-web`  | Every screen of v1                                                         |
 | `packages/config` | Complete. Shared ESLint, oxlint, markuplint, Prettier, and TypeScript base |
 | `packages/ui`     | Empty on purpose until the design token set is settled                     |
 | Requirements      | None. The predecessor's documents were removed and have no replacement yet |

@@ -2,9 +2,8 @@ import { SECTIONS } from "@profile-hub/types";
 import { z } from "zod";
 
 const addressMessage = "http:// または https:// で始まる URL を入力してください。";
-const address = z
-  .url({ protocol: /^https?$/, error: addressMessage })
-  .max(2000, "URL は 2000 文字以内で入力してください。");
+const tooLong = "URL は 2000 文字以内で入力してください。";
+const address = z.url({ protocol: /^https?$/, error: addressMessage }).max(2000, tooLong);
 
 /** The same limits as in the API, with reasons in Japanese. */
 export const requiredText = (label: string, maximum: number) =>
@@ -22,6 +21,19 @@ export const optionalAddress = z
   .trim()
   .transform((text) => (text === "" ? null : text))
   .pipe(address.nullable());
+
+const mailAddress = z
+  .url({ protocol: /^mailto$/, abort: true })
+  .refine((url) => z.email().safeParse(new URL(url).pathname).success);
+
+/** Where a contact link may lead. One reason covers both kinds of address. */
+export const linkAddress = z
+  .string()
+  .trim()
+  .max(2000, tooLong)
+  .refine((text) => z.union([address, mailAddress]).safeParse(text).success, {
+    message: "http://、https:// または mailto: で始まる正しい宛先を入力してください。",
+  });
 
 export const requiredSection = z.enum(SECTIONS, "分野を選んでください。");
 

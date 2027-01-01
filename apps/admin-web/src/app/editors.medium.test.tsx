@@ -56,7 +56,7 @@ describe("a new project", () => {
   test("is saved as the last one of its section and appears in the list", async () => {
     const { portfolio } = open("/portfolio");
     await follow("＋ 新しいPortfolio");
-    expect(await heading("新しいPortfolio")).toBeInTheDocument();
+    expect(await heading("Portfolioを追加")).toBeInTheDocument();
     expect(await field(/Technologies/)).toHaveValue("");
     await fillIn();
     await userEvent.selectOptions(await field("分野"), "Hobby");
@@ -173,7 +173,7 @@ describe("an existing project", () => {
     async (path) => {
       open(path);
 
-      expect(await screen.findByText(/この作品は見つかりません/)).toBeInTheDocument();
+      expect(await screen.findByText(/このPortfolioは見つかりません/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "保存する" })).not.toBeInTheDocument();
     },
   );
@@ -247,10 +247,17 @@ describe("while a project is saved", () => {
     return { portfolio, answer };
   };
 
-  test("nothing can be typed that would get lost", async () => {
+  test("nothing can be typed that would get lost, and the page is never sent", async () => {
+    const sent: boolean[] = [];
+    const listen = (event: Event) => void sent.push(!event.defaultPrevented);
+    window.addEventListener("submit", listen);
     await openWhileSaving();
 
+    await press("保存しています…");
+    window.removeEventListener("submit", listen);
+
     expect(await field("名前")).toBeDisabled();
+    expect(sent).toEqual([false, false]);
   });
 
   test("whoever leaves is not brought back", async () => {

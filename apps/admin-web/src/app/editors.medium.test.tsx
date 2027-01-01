@@ -57,6 +57,7 @@ describe("a new project", () => {
     const { portfolio } = open("/portfolio");
     await follow("＋ 新しいPortfolio");
     expect(await heading("新しいPortfolio")).toBeInTheDocument();
+    expect(await field(/Technologies/)).toHaveValue("");
     await fillIn();
     await userEvent.selectOptions(await field("分野"), "Hobby");
     await write("Demo URL", "https://example.com/demo");

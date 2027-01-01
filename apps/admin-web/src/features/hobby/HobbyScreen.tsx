@@ -1,52 +1,51 @@
-import {
-  deleteFavourite,
-  getListFavouritesQueryKey,
-  reorderFavourites,
-  useListFavourites,
-} from "@/api/endpoints/favourites/favourites";
-import { EntryList } from "@/components/EntryList";
+import { Link } from "@tanstack/react-router";
+import { FavouriteEditor } from "./FavouriteEditor";
+import { FavouriteList } from "./FavouriteList";
+import { useListFavourites } from "@/api/endpoints/favourites/favourites";
 import { PageHeading } from "@/components/PageHeading";
 import { QueryResult } from "@/components/QueryResult";
-import { useEntryList, useShownEntries } from "@/hooks/use-entry-list";
+import { buttonClass } from "@/utils/button-class";
 
-export const HobbyScreen = () => {
+type HobbyScreenProps = {
+  /** The favourite in the editor, or a new one. Nothing means the list. */
+  edit: number | "new" | undefined;
+};
+
+/** The list of favourites, or the editor for one of them. The address tells which. */
+export const HobbyScreen = ({ edit }: HobbyScreenProps) => {
   const query = useListFavourites();
-  const withChanges = useShownEntries(getListFavouritesQueryKey());
-  const { reorder, remove } = useEntryList(getListFavouritesQueryKey(), {
-    sendOrder: (ids) => reorderFavourites({ ids }),
-    sendDeletion: deleteFavourite,
-  });
 
+  if (edit === undefined) {
+    return (
+      <>
+        <PageHeading>{"Hobby"}</PageHeading>
+        <p className={"text-[13px] text-muted"}>
+          {"趣味ページに表示する「好きなもの」を管理します。並び順は公開ページに反映されます。"}
+        </p>
+        <Link to={"/hobby"} search={{ edit: "new" }} className={`${buttonClass()} self-start`}>
+          {"＋ 好きなものを追加"}
+        </Link>
+        <QueryResult query={query}>
+          {(favourites) => <FavouriteList favourites={favourites} />}
+        </QueryResult>
+      </>
+    );
+  }
   return (
     <>
-      <PageHeading>{"Hobby"}</PageHeading>
-      <p className={"text-[13px] text-muted"}>
-        {"趣味ページに表示する「好きなもの」を管理します。並び順は公開ページに反映されます。"}
-      </p>
+      <PageHeading>{edit === "new" ? "好きなものを追加" : "好きなものを編集"}</PageHeading>
+      <Link to={"/hobby"} className={"text-sm text-link underline"}>
+        {"一覧に戻る"}
+      </Link>
       <QueryResult query={query}>
-        {(favourites) => (
-          <EntryList
-            entries={withChanges(favourites)}
-            nameOf={({ name }) => name}
-            onReorder={reorder}
-            onDelete={remove}
-          >
-            {({ name, description, link }) => (
-              <>
-                <p className={"text-[15px] font-semibold"}>{name}</p>
-                <p className={"text-xs text-muted"}>{description}</p>
-                <a
-                  href={link}
-                  target={"_blank"}
-                  rel={"noopener noreferrer"}
-                  className={"text-xs break-all text-link underline"}
-                >
-                  {link}
-                </a>
-              </>
-            )}
-          </EntryList>
-        )}
+        {(favourites) => {
+          const favourite = favourites.find(({ id }) => id === edit);
+          return edit !== "new" && favourite === undefined ? (
+            <p>{"この好きなものは見つかりません。削除されたかもしれません。"}</p>
+          ) : (
+            <FavouriteEditor favourite={favourite} favourites={favourites} />
+          );
+        }}
       </QueryResult>
     </>
   );

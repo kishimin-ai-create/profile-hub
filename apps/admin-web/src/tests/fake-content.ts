@@ -35,6 +35,18 @@ export const fakeCollection = <Entry extends { id: number }>(path: string, initi
       state.entries = [...state.entries.filter((entry) => !named.includes(entry)), ...named];
       return new HttpResponse(null, { status: 204 });
     }),
+    http.post(`*/api/admin/${path}`, async ({ request }) => {
+      const entry = { ...((await request.json()) as Entry), id: 100 + state.entries.length };
+      state.entries = [...state.entries, entry];
+      return HttpResponse.json(entry, { status: 201 });
+    }),
+    http.put(`*/api/admin/${path}/:id`, async ({ params, request }) => {
+      const input = (await request.json()) as Entry;
+      state.entries = state.entries.map((entry) =>
+        String(entry.id) === params["id"] ? { ...entry, ...input } : entry,
+      );
+      return HttpResponse.json(input);
+    }),
     http.delete(`*/api/admin/${path}/:id`, ({ params }) => {
       state.entries = state.entries.filter(({ id }) => String(id) !== params["id"]);
       return new HttpResponse(null, { status: 204 });

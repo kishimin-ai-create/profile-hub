@@ -1,0 +1,281 @@
+import {
+  createBrowserHistory,
+  createMemoryHistory,
+  type RouterHistory,
+} from "@tanstack/react-router";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http } from "msw";
+import { describe, expect, test } from "vitest";
+import { App } from "./App";
+import { failure, startFakeApi } from "@/tests/fake-api";
+import { aFavourite, aProject, fakeCollection } from "@/tests/fake-content";
+
+const { server } = startFakeApi();
+
+const projects = [
+  aProject({ id: 1, repositoryUrl: "https://example.com/code" }),
+  aProject({ id: 2, section: "hobby", displayOrder: 7 }),
+];
+
+const open = (
+  path: string,
+  history: RouterHistory = createMemoryHistory({ initialEntries: [path] }),
+) => {
+  const portfolio = fakeCollection("portfolio", projects);
+  const hobby = fakeCollection("favourites", [aFavourite({ id: 1, displayOrder: 4 })]);
+  server.use(...portfolio.handlers, ...hobby.handlers);
+  const view = render(<App history={history} />);
+  return { ...view, portfolio: portfolio.state, hobby: hobby.state };
+};
+const heading = (name: string) => screen.findByRole("heading", { name });
+const field = (label: string | RegExp) => screen.findByLabelText(label);
+const press = async (name: string) => {
+  await userEvent.click(await screen.findByRole("button", { name }));
+};
+const follow = async (name: string) => {
+  await userEvent.click(await screen.findByRole("link", { name }));
+};
+const write = async (label: string | RegExp, text: string) => {
+  const control = await field(label);
+  await userEvent.clear(control);
+  await userEvent.type(control, text);
+};
+
+describe("a new project", () => {
+  const fillIn = async () => {
+    await write("名前", " Sample Garden ");
+    await write("概要", "Invented.");
+    await write(/Technologies/, "React, Hono、 , TypeScript");
+  };
+
+  test("is saved as the last one of its section and appears in the list", async () => {
+    const { portfolio } = open("/portfolio");
+    await follow("＋ 新しいPortfolio");
+    await fillIn();
+    await userEvent.selectOptions(await field("分野"), "Hobby");
+    await write("Demo URL", "https://example.com/demo");
+
+    await press("保存する");
+
+    expect(await heading("Portfolio管理")).toBeInTheDocument();
+    expect(await screen.findByText("Sample Garden")).toBeInTheDocument();
+    expect(screen.getByText("保存しました。")).toBeInTheDocument();
+    expect(portfolio.entries.at(-1)).toEqual({
+      id: 102,
+      section: "hobby",
+      name: "Sample Garden",
+      summary: "Invented.",
+      technologies: ["React", "Hono", "TypeScript"],
+      repositoryUrl: null,
+      demoUrl: "https://example.com/demo",
+      imageUrl: null,
+      displayOrder: 8,
+    });
+  });
+
+  test("needs a section", async () => {
+    const { portfolio } = open("/portfolio/new");
+    await fillIn();
+
+    await press("保存する");
+
+    expect(await field("分野")).toHaveAccessibleDescription("分野を選んでください。");
+    expect(portfolio.entries).toHaveLength(2);
+  });
+
+  test.each(["Repository URL", "Demo URL", "Image URL"])(
+    "with an invalid %s explains it at that field and is not saved",
+    async (label) => {
+      const { portfolio } = open("/portfolio/new");
+      await fillIn();
+      await userEvent.selectOptions(await field("分野"), "Engineering");
+      await write(label, "javascript:alert(1)");
+
+      await press("保存する");
+
+      expect(await field(label)).toHaveAccessibleDescription(
+        "http:// または https:// で始まる URL を入力してください。",
+      );
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(portfolio.entries).toHaveLength(2);
+    },
+  );
+
+  test("is saved only once, however often the button is pressed", async () => {
+    const { portfolio } = open("/portfolio/new");
+    server.use(
+      http.post("*/api/admin/portfolio", async () => {
+        await delay(50);
+        return undefined;
+      }),
+    );
+    await fillIn();
+    await userEvent.selectOptions(await field("分野"), "Engineering");
+
+    await userEvent.tripleClick(screen.getByRole("button", { name: "保存する" }));
+    await press("保存しています…");
+
+    expect(await heading("Portfolio管理")).toBeInTheDocument();
+    expect(portfolio.entries).toHaveLength(3);
+  });
+});
+
+describe("an existing project", () => {
+  test("opens with its content, and keeps its place when it is changed", async () => {
+    const { portfolio } = open("/portfolio");
+    await follow("「Project 1」を編集");
+    expect(await field("分野")).toHaveDisplayValue("Engineering");
+    expect(await field("概要")).toHaveValue("Invented.");
+    expect(await field("Repository URL")).toHaveValue("https://example.com/code");
+    expect(await field("Demo URL")).toHaveValue("");
+    expect(await field(/Technologies/)).toHaveValue("TypeScript, Hono");
+
+    await write("名前", "New name");
+    await press("保存する");
+
+    expect(await screen.findByText("New name")).toBeInTheDocument();
+    expect(portfolio.entries[0]).toEqual({ ...projects[0], name: "New name" });
+  });
+
+  test("comes last when it moves to the other section", async () => {
+    const { portfolio } = open("/portfolio/1");
+
+    await userEvent.selectOptions(await field("分野"), "Hobby");
+    await press("保存する");
+
+    expect(await heading("Portfolio管理")).toBeInTheDocument();
+    expect(portfolio.entries[0]).toMatchObject({ id: 1, section: "hobby", displayOrder: 8 });
+  });
+
+  test.each(["/portfolio/99", "/portfolio/x"])(
+    "that does not exist says so, on %s",
+    async (path) => {
+      open(path);
+
+      expect(await screen.findByText(/この作品は見つかりません/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "保存する" })).not.toBeInTheDocument();
+    },
+  );
+
+  test("keeps the input and shows what the API refused", async () => {
+    open("/portfolio/1");
+    server.use(
+      http.put("*/api/admin/portfolio/1", () => failure(400, "invalid_input", ["technologies.0"])),
+    );
+    await write("名前", "New name");
+
+    await press("保存する");
+
+    await waitFor(async () => {
+      expect(await field(/Technologies/)).toHaveAccessibleDescription(/保存できません/);
+    });
+    expect(await field("名前")).toHaveValue("New name");
+    expect(await heading("Portfolioを編集")).toBeInTheDocument();
+  });
+
+  test("says above the form when the server has a problem, and only there", async () => {
+    open("/portfolio/1");
+    server.use(http.put("*/api/admin/portfolio/1", () => failure(500, "unexpected")));
+    await write("名前", "New name");
+
+    await press("保存する");
+
+    expect(await screen.findAllByText(/サーバーで問題が起きました/)).toHaveLength(1);
+  });
+});
+
+describe("unsaved changes", () => {
+  test("are announced, and leaving asks before they get lost", async () => {
+    open("/portfolio/1");
+    expect(await field("名前")).toBeInTheDocument();
+    expect(screen.queryByText("未保存の変更があります")).not.toBeInTheDocument();
+    await write("名前", "New name");
+    expect(screen.getByText("未保存の変更があります")).toBeInTheDocument();
+
+    await follow("Hobby");
+    expect(await screen.findByRole("alertdialog")).toHaveAccessibleName(
+      "保存していない変更があります",
+    );
+    await press("編集を続ける");
+    expect(await field("名前")).toHaveValue("New name");
+
+    await follow("Hobby");
+    await press("変更を破棄する");
+    expect(await heading("Hobby")).toBeInTheDocument();
+  });
+
+  test("do not exist before something is changed", async () => {
+    open("/portfolio/1");
+    await field("名前");
+
+    await follow("一覧に戻る");
+
+    expect(await heading("Portfolio管理")).toBeInTheDocument();
+  });
+
+  test("also make the browser ask before the page is closed", async () => {
+    window.history.replaceState(undefined, "", "/portfolio/1");
+    const history = createBrowserHistory();
+    open("/portfolio/1", history);
+    await field("名前");
+    const close = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const before = close();
+
+    await write("名前", "New name");
+
+    expect([before, close()]).toEqual([false, true]);
+    history.destroy();
+  });
+});
+
+describe("a favourite", () => {
+  test("is added as the last one and appears in the list", async () => {
+    const { hobby } = open("/hobby");
+    await follow("＋ 好きなものを追加");
+    await write("名前", "Tea");
+    await write("説明", "Warm.");
+    await write("リンク", "https://example.com/tea");
+
+    await press("保存する");
+
+    expect(await heading("Hobby")).toBeInTheDocument();
+    expect(await screen.findByText("Tea")).toBeInTheDocument();
+    expect(hobby.entries.at(-1)).toMatchObject({ name: "Tea", displayOrder: 5 });
+  });
+
+  test("opens with its content and keeps its place when it is changed", async () => {
+    const { hobby } = open("/hobby");
+    await follow("「Favourite 1」を編集");
+    expect(await field("リンク")).toHaveValue("https://example.com/1");
+
+    await write("説明", "New words.");
+    await press("保存する");
+
+    expect(await screen.findByText("New words.")).toBeInTheDocument();
+    expect(hobby.entries[0]).toMatchObject({ id: 1, description: "New words.", displayOrder: 4 });
+  });
+
+  test("needs every field", async () => {
+    open("/hobby?edit=new");
+
+    await press("保存する");
+
+    expect(await field("名前")).toHaveAccessibleDescription("名前を入力してください。");
+    expect(await field("説明")).toHaveAccessibleDescription("説明を入力してください。");
+    expect(await field("リンク")).toHaveAccessibleDescription(/URL を入力してください/);
+  });
+
+  test("that does not exist says so", async () => {
+    open("/hobby?edit=99");
+
+    expect(await screen.findByText(/この好きなものは見つかりません/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存する" })).not.toBeInTheDocument();
+  });
+
+  test("an address that makes no sense shows the list", async () => {
+    open("/hobby?edit=x");
+
+    expect(await heading("Hobby")).toBeInTheDocument();
+  });
+});

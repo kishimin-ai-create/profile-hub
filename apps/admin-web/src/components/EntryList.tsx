@@ -7,8 +7,8 @@ import { canMove, type Direction, moveEntry } from "@/utils/move-entry";
 type EntryListProps<Entry> = {
   entries: readonly Entry[];
   nameOf: (entry: Entry) => string;
-  onReorder: (entries: Entry[]) => void;
-  onDelete: (id: number) => void;
+  actions: { reorder: (entries: Entry[]) => void; remove: (id: number) => void };
+  editLink: (entry: Entry) => ReactNode;
   /** What a row says about its entry, next to the buttons. */
   children: (entry: Entry) => ReactNode;
 };
@@ -22,8 +22,8 @@ const arrows = [
 export const EntryList = <Entry extends { id: number }>({
   entries,
   nameOf,
-  onReorder,
-  onDelete,
+  actions: { reorder, remove },
+  editLink,
   children,
 }: EntryListProps<Entry>) => {
   const [announcement, setAnnouncement] = useState("");
@@ -40,7 +40,7 @@ export const EntryList = <Entry extends { id: number }>({
   const move = (index: number, name: string, direction: Direction) => {
     if (canMove(entries.length, index, direction)) {
       setAnnouncement(`「${name}」を${direction === "up" ? "上" : "下"}に移動しました。`);
-      onReorder(moveEntry(entries, index, direction));
+      reorder(moveEntry(entries, index, direction));
     }
   };
 
@@ -63,7 +63,7 @@ export const EntryList = <Entry extends { id: number }>({
               <div className={"flex min-w-0 flex-1 basis-60 flex-col gap-1 break-words"}>
                 {children(entry)}
               </div>
-              <div className={"flex gap-[5px]"}>
+              <div className={"flex flex-wrap gap-[5px]"}>
                 {arrows.map(({ direction, sign, label }) => (
                   <Button
                     key={direction}
@@ -79,12 +79,13 @@ export const EntryList = <Entry extends { id: number }>({
                     {sign}
                   </Button>
                 ))}
+                {editLink(entry)}
                 <DeleteButton
                   name={name}
                   onDelete={() => {
                     nextFocus.current = list.current;
                     setAnnouncement(`「${name}」を削除しました。`);
-                    onDelete(entry.id);
+                    remove(entry.id);
                   }}
                 />
               </div>

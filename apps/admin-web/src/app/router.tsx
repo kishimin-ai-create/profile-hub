@@ -5,6 +5,7 @@ import {
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { z } from "zod";
 import { AppLayout } from "./AppLayout";
 import { LoadError, NotFound } from "./fallbacks";
 import { LoginPage } from "./LoginPage";
@@ -14,6 +15,7 @@ import { PageHeading } from "@/components/PageHeading";
 import { DashboardScreen } from "@/features/dashboard/DashboardScreen";
 import { HobbyScreen } from "@/features/hobby/HobbyScreen";
 import { PortfolioScreen } from "@/features/portfolio/PortfolioScreen";
+import { ProjectEditorScreen } from "@/features/portfolio/ProjectEditorScreen";
 import { isUnauthenticated } from "@/lib/api-error";
 
 /** Asks the API before every screen. Refreshing also keeps the session of a busy person alive. */
@@ -69,6 +71,20 @@ const portfolioRoute = createRoute({
   path: "/portfolio",
   component: PortfolioScreen,
 });
+const newProjectRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/portfolio/new",
+  component: () => <ProjectEditorScreen />,
+});
+const projectRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: "/portfolio/$id",
+  params: {
+    parse: ({ id }) => ({ id: Number(id) }),
+    stringify: ({ id }) => ({ id: String(id) }),
+  },
+  component: () => <ProjectEditorScreen id={projectRoute.useParams().id} />,
+});
 const profileRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/profile",
@@ -77,13 +93,26 @@ const profileRoute = createRoute({
 const hobbyRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: "/hobby",
-  component: HobbyScreen,
+  validateSearch: z.object({
+    edit: z
+      .union([z.literal("new"), z.int()])
+      .optional()
+      .catch(undefined),
+  }),
+  component: () => <HobbyScreen edit={hobbyRoute.useSearch().edit} />,
 });
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
   loginRoute,
-  protectedRoute.addChildren([dashboardRoute, portfolioRoute, profileRoute, hobbyRoute]),
+  protectedRoute.addChildren([
+    dashboardRoute,
+    portfolioRoute,
+    newProjectRoute,
+    projectRoute,
+    profileRoute,
+    hobbyRoute,
+  ]),
 ]);
 
 export const createAppRouter = (history?: RouterHistory) =>

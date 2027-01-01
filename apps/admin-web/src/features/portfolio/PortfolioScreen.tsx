@@ -1,4 +1,5 @@
 import type { Section } from "@profile-hub/types";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ProjectList } from "./ProjectList";
 import { SectionFilter } from "./SectionFilter";
@@ -8,6 +9,7 @@ import { QueryResult } from "@/components/QueryResult";
 import { Stats } from "@/components/Stats";
 import { useShownEntries } from "@/hooks/use-entry-list";
 import { sectionLabels, sections } from "@/lib/sections";
+import { buttonClass } from "@/utils/button-class";
 
 export const PortfolioScreen = () => {
   const query = useListProjects();
@@ -17,7 +19,12 @@ export const PortfolioScreen = () => {
 
   return (
     <>
-      <PageHeading>{"Portfolio管理"}</PageHeading>
+      <div className={"flex flex-wrap items-center justify-between gap-3"}>
+        <PageHeading>{"Portfolio管理"}</PageHeading>
+        <Link to={"/portfolio/new"} className={buttonClass()}>
+          {"＋ 新しいPortfolio"}
+        </Link>
+      </div>
       <SectionFilter chosen={chosen} onChoose={setChosen} />
       <QueryResult query={query}>
         {(projects) => {
